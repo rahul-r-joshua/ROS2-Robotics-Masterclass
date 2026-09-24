@@ -1,0 +1,8 @@
+# Custom Robot Task Action
+string task_name
+float32 duration
+---
+bool success
+string message
+---
+float32 progress

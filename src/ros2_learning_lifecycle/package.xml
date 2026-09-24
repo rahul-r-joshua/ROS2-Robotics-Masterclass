@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>ros2_learning_lifecycle</name>
+  <version>1.0.0</version>
+  <description>Lesson 09: Managed Lifecycle Nodes and Deterministic Transitions</description>
+  <maintainer email="rahul.r.joshua123@gmail.com">Rahul Ramasamy</maintainer>
+  <license>MIT</license>
+  <author email="rahul.r.joshua123@gmail.com">Rahul Ramasamy</author>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>rclpy</depend>
+  <depend>std_msgs</depend>
+  <depend>lifecycle_msgs</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# ROS 2 Robotics Learning Lab — Dependency & ROS 2 Installation Script
+# Author: Rahul Ramasamy
+# Safe, non-destructive installer and validator for Ubuntu 22.04 / ROS 2 Humble.
+# ==============================================================================
+set -euo pipefail
+
+echo "============================================================"
+echo "ROS 2 Robotics Learning Lab — Environment & Dependency Check"
+echo "Author: Rahul Ramasamy"
+echo "============================================================"
+
+# 1. Detect Ubuntu Release
+if [ ! -f /etc/os-release ]; then
+    echo "[ERROR] Cannot detect operating system. /etc/os-release is missing."
+    exit 1
+fi
+
+source /etc/os-release
+echo "Detected OS: $NAME ($VERSION_ID, $VERSION_CODENAME)"
+
+if [ "$VERSION_ID" != "22.04" ]; then
+    echo "[WARNING] This script is optimized for Ubuntu 22.04 LTS (Jammy Jellyfish)."
+    echo "Current version is $VERSION_ID ($VERSION_CODENAME)."
+    if [ "$VERSION_ID" != "24.04" ]; then
+        echo "[ERROR] Unsupported Ubuntu release. Please run on Ubuntu 22.04 LTS."
+        exit 1
+    fi
+fi
+
+# 2. Check existing ROS 2 installation
+TARGET_DISTRO="humble"
+if [ -f "/opt/ros/${TARGET_DISTRO}/setup.bash" ]; then
+    echo "[OK] ROS 2 ${TARGET_DISTRO} is already installed at /opt/ros/${TARGET_DISTRO}."
+else
+    echo "[INFO] ROS 2 ${TARGET_DISTRO} was not found on this system."
+    echo "To install ROS 2 ${TARGET_DISTRO} on Ubuntu 22.04, the following official steps are required:"
+    echo "  1. Set locale to en_US.UTF-8"
+    echo "  2. Add official Open Robotics GPG key"
+    echo "  3. Add ROS 2 apt repository to /etc/apt/sources.list.d/ros2.list"
+    echo "  4. Run 'sudo apt update && sudo apt install -y ros-humble-desktop'"
+    echo ""
+    read -p "Would you like to proceed with system-level package installation? (y/N): " -r CONFIRM
+    if [[ ! "$CONFIRM" =~ ^[Yy]$ ]]; then
+        echo "Installation aborted by user. No system files were modified."
+        exit 0
+    fi
+
+    echo "Installing ROS 2 ${TARGET_DISTRO} (requires sudo)..."
+    sudo apt update && sudo apt install -y software-properties-common curl gnupg lsb-release
+    sudo add-apt-repository universe -y
+    sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(source /etc/os-release && echo $UBUNTU_CODENAME) main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+    sudo apt update
+    sudo apt install -y ros-humble-desktop python3-colcon-common-extensions python3-rosdep python3-pytest
+fi
+
+# 3. Check and install development tools
+echo ""
+echo "Checking essential development tools..."
+MISSING_TOOLS=()
+if ! command -v colcon &>/dev/null; then
+    MISSING_TOOLS+=("colcon")
+fi
+if ! command -v pytest &>/dev/null && ! command -v pytest-3 &>/dev/null && ! python3 -m pytest --version &>/dev/null; then
+    MISSING_TOOLS+=("pytest")
+fi
+if ! command -v flake8 &>/dev/null && ! python3 -m flake8 --version &>/dev/null; then
+    MISSING_TOOLS+=("flake8")
+fi
+
+if [ ${#MISSING_TOOLS[@]} -ne 0 ]; then
+    echo "Missing tools: ${MISSING_TOOLS[*]}"
+    echo "Installing missing development tools via apt..."
+    sudo apt update
+    sudo apt install -y python3-colcon-common-extensions python3-pytest python3-flake8
+else
+    echo "[OK] All essential tools (colcon, pytest, flake8) are present."
+fi
+
+# 4. Check TF2, robot_state_publisher, lifecycle, and RViz dependencies
+echo "Checking visualization, lifecycle, and TF2 packages..."
+OPTIONAL_PACKAGES=(
+    "ros-humble-ros2lifecycle"
+    "graphviz"
+    "ros-humble-tf2-ros"
+    "ros-humble-tf2-tools"
+    "ros-humble-robot-state-publisher"
+    "ros-humble-joint-state-publisher"
+    "ros-humble-joint-state-publisher-gui"
+    "ros-humble-rviz2"
+)
+for pkg in "${OPTIONAL_PACKAGES[@]}"; do
+    if dpkg -l "$pkg" &>/dev/null; then
+        echo "  [OK] $pkg is installed"
+    else
+        echo "  [OPTIONAL MISSING] $pkg (can be installed via: sudo apt install -y $pkg)"
+    fi
+done
+
+echo ""
+echo "============================================================"
+echo "Dependency verification complete! Environment is ready."
+echo "Workspace: ~/ros2_basics_ws"
+echo "To build packages, run: ./scripts/build_all.sh"
+echo "============================================================"

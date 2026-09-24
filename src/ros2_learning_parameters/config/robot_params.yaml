@@ -1,0 +1,6 @@
+configurable_robot_node:
+  ros__parameters:
+    robot_name: "warehouse_bot_alpha"
+    max_speed: 1.8
+    update_rate: 4.0
+    enabled: true

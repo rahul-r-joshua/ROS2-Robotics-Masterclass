@@ -1,0 +1,5 @@
+# Custom Robot Mode Service
+string mode
+---
+bool success
+string message

@@ -1,0 +1,25 @@
+# Colcon build artifacts
+build/
+install/
+log/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ROS 2 environment backups
+*.bag
+*.db3
+
+# Editor and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store

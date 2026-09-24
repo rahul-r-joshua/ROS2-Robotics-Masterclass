@@ -1,0 +1,12 @@
+# Goal: Target distance to move (meters) and speed (m/s)
+float32 target_distance
+float32 speed
+---
+# Result: Final completion status and actual distance covered
+bool success
+float32 total_distance
+string message
+---
+# Feedback: Periodic progress reports during movement
+float32 current_distance
+float32 percent_complete

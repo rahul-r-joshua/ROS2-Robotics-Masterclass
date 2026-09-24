@@ -1,0 +1,145 @@
+<?xml version="1.0"?>
+<!--
+  SimpleBot: Simple Educational Differential-Drive Robot Model for TF2 & URDF Learning
+  Author: Rahul Ramasamy
+  Curriculum: ROS 2 Robotics Learning Lab - Level 1: ROS 2 Fundamentals
+  
+  TF Tree Structure:
+  world
+    └── robot_base
+          ├── left_wheel
+          ├── right_wheel
+          ├── sensor_link
+          └── camera_link
+-->
+<robot name="simplebot">
+
+  <!-- Materials for RViz visualization -->
+  <material name="chassis_blue">
+    <color rgba="0.1 0.3 0.8 1.0"/>
+  </material>
+
+  <material name="wheel_black">
+    <color rgba="0.1 0.1 0.1 1.0"/>
+  </material>
+
+  <material name="sensor_red">
+    <color rgba="0.9 0.1 0.1 1.0"/>
+  </material>
+
+  <material name="camera_grey">
+    <color rgba="0.3 0.3 0.3 1.0"/>
+  </material>
+
+  <!-- Base Link / Chassis -->
+  <link name="robot_base">
+    <visual>
+      <origin xyz="0 0 0.075" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.40 0.30 0.15"/>
+      </geometry>
+      <material name="chassis_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.075" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.40 0.30 0.15"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Left Wheel -->
+  <link name="left_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <cylinder radius="0.08" length="0.04"/>
+      </geometry>
+      <material name="wheel_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <cylinder radius="0.08" length="0.04"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="left_wheel_joint" type="continuous">
+    <parent link="robot_base"/>
+    <child link="left_wheel"/>
+    <origin xyz="0.0 0.17 0.04" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <!-- Right Wheel -->
+  <link name="right_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <cylinder radius="0.08" length="0.04"/>
+      </geometry>
+      <material name="wheel_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <cylinder radius="0.08" length="0.04"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="right_wheel_joint" type="continuous">
+    <parent link="robot_base"/>
+    <child link="right_wheel"/>
+    <origin xyz="0.0 -0.17 0.04" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <!-- Front Laser / Distance Sensor -->
+  <link name="laser_sensor">
+    <visual>
+      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.05" length="0.08"/>
+      </geometry>
+      <material name="sensor_red"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.05" length="0.08"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="sensor_joint" type="fixed">
+    <parent link="robot_base"/>
+    <child link="laser_sensor"/>
+    <origin xyz="0.15 0.0 0.15" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Forward Optical / Camera Frame -->
+  <link name="camera_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.04 0.08 0.04"/>
+      </geometry>
+      <material name="camera_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.04 0.08 0.04"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="camera_joint" type="fixed">
+    <parent link="robot_base"/>
+    <child link="camera_link"/>
+    <origin xyz="0.20 0.0 0.08" rpy="0 0 0"/>
+  </joint>
+
+</robot>

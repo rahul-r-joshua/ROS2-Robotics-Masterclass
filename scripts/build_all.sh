@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Build all packages in ros2_basics_ws
+# ==============================================================================
+set -e
+
+WS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$WS_DIR"
+
+echo "============================================================"
+echo "Building ROS 2 packages in: $WS_DIR"
+echo "============================================================"
+
+# Source ROS 2 base installation
+if [ -f "/opt/ros/humble/setup.bash" ]; then
+    source /opt/ros/humble/setup.bash
+else
+    echo "Error: /opt/ros/humble/setup.bash not found."
+    exit 1
+fi
+
+# 1. Build interfaces first to guarantee code generation
+echo "Building interface package first..."
+colcon build --symlink-install --packages-select ros2_learning_interfaces
+
+# 2. Source the new interfaces
+source "$WS_DIR/install/setup.bash"
+
+# 3. Build all remaining packages
+echo "Building all packages..."
+colcon build --symlink-install
+
+echo ""
+echo "============================================================"
+echo "Build finished successfully!"
+echo "To source your newly built packages, run:"
+echo "  source $WS_DIR/install/setup.bash"
+echo "============================================================"
