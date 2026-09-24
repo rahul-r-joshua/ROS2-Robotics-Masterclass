@@ -235,6 +235,12 @@ ros2 run tf2_ros tf2_echo world robot_base
 source /opt/ros/humble/setup.bash && source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_interfaces battery_guard_node_cpp
 ```
+```bash
+# Terminal 2 — Publish Custom Telemetry & Inspect IDL Interfaces
+source /opt/ros/humble/setup.bash && source ~/ros2_basics_ws/install/setup.bash
+ros2 topic pub --once -w 0 /robot/status ros2_learning_interfaces/msg/RobotStatus "{robot_name: 'SimpleBot', battery_percentage: 12.0, mode: 'IDLE', emergency_stop: false}"
+ros2 interface show ros2_learning_interfaces/msg/RobotStatus
+```
 
 ---
 
