@@ -336,7 +336,9 @@ publishing #1: ros2_learning_interfaces.msg.RobotStatus(robot_name='SimpleBot', 
 [WARN] [...] [battery_guard_node]: Battery level critically low (12.5%)! Requesting CHARGING mode...
 [ERROR] [...] [battery_guard_node]: Mode service not available to trigger charging!
 ```
-> [!NOTE] Why `[ERROR] Mode service not available` Is Normal Here
+> [!NOTE]
+> **Why `[ERROR] Mode service not available` Is Normal Here**
+>
 > When testing `battery_guard_node` standalone in Lesson 08, no node is serving `/robot/set_custom_mode` yet (full mode-service integration happens in Lesson 10's Capstone). Seeing the `12.5%` `[WARN]` proves your node subscribed and deserialized the custom `RobotStatus` message properly.
 
 ---

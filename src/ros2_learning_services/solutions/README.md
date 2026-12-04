@@ -328,7 +328,9 @@ int main(int argc, char ** argv)
 
 ## 🚀 Execution Commands
 
-> [!CAUTION] Start Only One Mode Server in Terminal 1
+> [!CAUTION]
+> **Start Only One Mode Server in Terminal 1**
+>
 > Start **either** Option A (`robot_mode_service`) **or** Option B (`robot_mode_service_cpp`), not both at once. If you switch servers, press `Ctrl+C` first so there are no duplicate `/robot/*_mode` servers.
 
 ### Terminal 1 — Option A: Start Python Server

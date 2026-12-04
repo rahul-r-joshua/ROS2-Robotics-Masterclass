@@ -302,7 +302,9 @@ source ~/ros2_basics_ws/install/setup.bash
 
 ## 🚀 Execution & Verification (Multi-Terminal)
 
-> [!CAUTION] Stop Any Existing Delivery Robot Launch First
+> [!CAUTION]
+> **Stop Any Existing Delivery Robot Launch First**
+>
 > If you still have the Stage 5 launch file running from the main capstone README (or Option 1 below), press **`Ctrl+C`** before launching Option 2 so you do not run duplicate `/delivery_robot_node` or `/mission_manager_node` instances.
 
 ### Option 1: Python Safety Watchdog Pipeline
@@ -374,7 +376,9 @@ ros2 run ros2_learning_capstone safety_watchdog_node_cpp
 [ERROR] [...] [capstone_safety_watchdog]: [WATCHDOG] Battery critically low (...)! Enforcing EMERGENCY STOP!
 [WARN] [...] [capstone_safety_watchdog]: [WATCHDOG CONFIRMED] Robot halted: EMERGENCY STOP TRIGGERED! All motion disabled.
 ```
-> [!TIP] Quick Test Without Waiting for Battery Drain
+> [!TIP]
+> **Quick Test Without Waiting for Battery Drain**
+>
 > By default, the watchdog triggers when battery falls to `<= 20.0%`. To trigger it immediately during testing, pass `--ros-args -p critical_battery:=95.0` to `safety_watchdog_node_py` or `safety_watchdog_node_cpp`.
 
 ---

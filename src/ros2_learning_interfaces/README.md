@@ -70,7 +70,9 @@ rosidl_default_generators
 
 ## 📁 Stage 2: Package Creation & Directory Setup
 
-> [!NOTE] If You Copied `ros2_learning_interfaces` Earlier for Lesson 04
+> [!NOTE]
+> **If You Copied `ros2_learning_interfaces` Earlier for Lesson 04**
+>
 > If you temporarily copied `ros2_learning_interfaces` from `src_backup/` during Lesson 04 (`ros2_learning_actions`), remove that temporary folder before recreating it from scratch here:
 > ```bash
 > rm -rf ~/ros2_basics_ws/src/ros2_learning_interfaces

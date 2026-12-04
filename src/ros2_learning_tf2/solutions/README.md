@@ -208,7 +208,9 @@ int main(int argc, char ** argv)
 
 ## 🚀 Execution & Verification
 
-> [!CAUTION] Run Either Option A OR Option B in Terminal 1 (Not Both)
+> [!CAUTION]
+> **Run Either Option A OR Option B in Terminal 1 (Not Both)**
+>
 > Both broadcasters publish the same `robot_base -> camera_link` transform. Stop any existing `tf2_demo` / `view_simplebot` or Python broadcaster before starting the C++ one.
 
 ### Terminal 1 — Option A: Run Camera Frame Broadcaster (Python)

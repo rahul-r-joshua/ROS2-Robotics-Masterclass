@@ -1699,7 +1699,9 @@ ros2 run ros2_learning_services calculator_client_py 7 14
 
 ### Scenario B: C++ Server $\leftrightarrow$ C++ Client
 
-> [!CAUTION] Stop Scenario A's Server First
+> [!CAUTION]
+> **Stop Scenario A's Server First**
+>
 > Both `calculator_server_py` and `calculator_server_cpp` expose `/add_two_ints`. Press **`Ctrl+C`** in Terminal 1 to stop `calculator_server_py` before starting `calculator_server_cpp`.
 
 **Terminal 1:**
@@ -1736,7 +1738,9 @@ ros2 run ros2_learning_services calculator_client_cpp 100 250
 ### Scenario C: Cross-Language Interoperability
 ROS 2 uses DDS message serialization over the network. Language boundaries are completely transparent:
 
-> [!TIP] State Machine Persistence Between Tests
+> [!TIP]
+> **State Machine Persistence Between Tests**
+>
 > The `RobotModeService` maintains internal state across calls. If a test sequence leaves the server in the `STOPPED` state, running a new sequence starting with `start` will be rejected (`Cannot transition directly from [STOPPED] to [RUNNING]. Must RESET first.`). Always issue the `reset` command at the end of a test, or restart the server node before starting a new test run.
 
 #### Test 1: Python Client calling C++ Server
@@ -1819,7 +1823,9 @@ ros2 run ros2_learning_services robot_mode_client_py reset
 
 #### Test 2: C++ Client calling Python Server
 
-> [!CAUTION] Stop the C++ Mode Server First
+> [!CAUTION]
+> **Stop the C++ Mode Server First**
+>
 > Stop `robot_mode_service_cpp` in Terminal 1 (`Ctrl+C`) before starting `robot_mode_service_py`. Both register `/robot/set_run_mode` and the mode-transition services.
 
 **Terminal 1 (Python Server):**
@@ -2026,7 +2032,9 @@ ros2 run ros2_learning_services set_bool_server       # or set_bool_server_cpp
 ```
 *What the output means:* The first two lines print at startup (`False` = motors off); the third line prints when a client or `ros2 service call` sends `{data: true}`.
 
-> [!IMPORTANT] Keep Terminal 1 Actively Running
+> [!IMPORTANT]
+> **Keep Terminal 1 Actively Running**
+>
 > ROS 2 services are direct point-to-point server-client interactions. You must keep **Terminal 1** (`robot_mode_service` or `set_bool_server`) actively running before executing `ros2 service call` in Terminal 2 or 3. If Terminal 1 is not running, the command will block with `waiting for service to become available...`. Both `/robot/set_run_mode` and `/robot/set_mode` are supported as valid service endpoints in Lesson 03.
 
 #### 6. Trigger Pause Service via CLI

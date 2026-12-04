@@ -64,7 +64,9 @@ sequenceDiagram
 
 Actions rely on custom action interface definitions. Confirm that `ros2_learning_interfaces` is built and available:
 
-> [!IMPORTANT] Prerequisite for Sequential Learners
+> [!IMPORTANT]
+> **Prerequisite for Sequential Learners**
+>
 > If you are following the curriculum sequentially (Lesson 01 $\rightarrow$ 02 $\rightarrow$ 03 $\rightarrow$ 04), custom interfaces are formally explored in **Lesson 08**. If you backed up the reference packages in Lesson 01 (`src_backup/`), copy `ros2_learning_interfaces` into `src/` first (`cp -r ~/ros2_basics_ws/src_backup/ros2_learning_interfaces ~/ros2_basics_ws/src/`), then build the interface package before proceeding:
 > ```bash
 > cd ~/ros2_basics_ws
@@ -957,7 +959,9 @@ ros2_learning_actions move_distance_action_server_py
 
 ## 🚀 Stage 6: Running & Cross-Language Verification
 
-> [!CAUTION] Run Only One Action Server at a Time
+> [!CAUTION]
+> **Run Only One Action Server at a Time**
+>
 > Both `move_distance_action_server_py` and `move_distance_action_server_cpp` register the `/move_distance` action. Press **`Ctrl+C`** in Terminal 1 to stop the previous server before switching between Scenarios A, B, and C — otherwise clients will warn: `Ignoring unexpected goal response. There may be more than one action server`.
 
 ### Scenario A: Python Server $\leftrightarrow$ Python Client

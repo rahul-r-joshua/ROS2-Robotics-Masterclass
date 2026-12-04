@@ -794,7 +794,9 @@ ros2 run ros2_learning_parameters configurable_robot_node_py
 
 ### Scenario B: Running C++ Node
 
-> [!CAUTION] Stop Scenario A First (Same Node Name)
+> [!CAUTION]
+> **Stop Scenario A First (Same Node Name)**
+>
 > Both `configurable_robot_node_py` and `configurable_robot_node_cpp` register as `/configurable_robot_node`. Press `Ctrl+C` in Terminal 1 to stop the Python node before starting the C++ node, otherwise both will share the same graph name and `ros2 param` calls will behave unpredictably.
 
 **Terminal 1:**
@@ -817,7 +819,9 @@ ros2 run ros2_learning_parameters configurable_robot_node_cpp
 
 ### Scenario C: Dynamic Reconfiguration & Introspection via CLI
 
-> [!IMPORTANT] Node Graph Name vs. Executable Binary Name
+> [!IMPORTANT]
+> **Node Graph Name vs. Executable Binary Name**
+>
 > In ROS 2, `ros2 param` commands target the **Node Name** on the computation graph (`/configurable_robot_node`), **not** the executable binary name (`configurable_robot_node_cpp` or `configurable_robot_node_py`).
 > Both Python and C++ implementations register with the graph name `/configurable_robot_node`. Therefore, all parameter commands below are 100% identical and cross-language compatible whether you started the Python or C++ node in Terminal 1.
 > If you run `ros2 param get /configurable_robot_node_cpp ...`, ROS 2 will return `Node not found`.
@@ -915,10 +919,14 @@ Set parameter successful
 
 ### Scenario D: Launching with YAML Configuration
 
-> [!CAUTION] Stop Terminal 1 Before Launching
+> [!CAUTION]
+> **Stop Terminal 1 Before Launching**
+>
 > If you still have `configurable_robot_node_py` (Scenario A) or `configurable_robot_node_cpp` (Scenario B) running in Terminal 1, press **`Ctrl+C`** to stop it first! `configurable_robot.launch.py` also starts `/configurable_robot_node` — running two nodes with the exact same name causes duplicate-node warnings and ambiguous `ros2 param get/set` behavior.
 
-> [!NOTE] Why Launch with YAML Instead of Scenarios A/B?
+> [!NOTE]
+> **Why Launch with YAML Instead of Scenarios A/B?**
+>
 > Parameter changes made via `ros2 param set` in Scenario C disappear as soon as the node exits. Launching with `config/robot_params.yaml` loads persistent startup settings automatically (`robot_name: warehouse_bot_alpha`, `max_speed: 1.8`, `update_rate: 4.0`) without re-typing CLI commands every time the robot boots.
 
 **Terminal 1 — Launch Node with YAML Parameters:**

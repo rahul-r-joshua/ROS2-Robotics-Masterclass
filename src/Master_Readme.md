@@ -252,7 +252,9 @@ The curriculum provides both Python (`rclpy`) and C++ (`rclcpp`) implementations
 
 Every command below is isolated in its own dedicated code block. Clicking the copy button copies exactly one single command:
 
-> [!TIP] Running Ready-Made Code vs. Coding Lessons 01–10 From Scratch
+> [!TIP]
+> **Running Ready-Made Code vs. Coding Lessons 01–10 From Scratch**
+>
 > - **To run & test every lesson immediately:** Use the commands below directly on your built `~/ros2_basics_ws` workspace. Always press **`Ctrl+C`** to stop the current lesson before starting the next (or isolate concurrent lessons with separate `export ROS_DOMAIN_ID=<n>` values).
 > - **To rebuild Lessons 01–10 yourself from scratch without overlap:** Follow **Step 0** in [`ros2_learning_nodes/README.md`](ros2_learning_nodes/README.md) first (`bash scripts/clean_build.sh`, rename `src/` to `src_backup/` with `touch src_backup/COLCON_IGNORE`, recreate empty `src/`, and open a fresh terminal).
 
@@ -485,7 +487,9 @@ angular:
   * Mode Service: `/robot/set_run_mode` (`example_interfaces/srv/SetBool`)
   * Calculator Service: `/add_two_ints` (`example_interfaces/srv/AddTwoInts`)
 
-> [!IMPORTANT] Multi-Terminal Dependency & State Machine Persistence
+> [!IMPORTANT]
+> **Multi-Terminal Dependency & State Machine Persistence**
+>
 > You must keep **Terminal 1** (`robot_mode_service` or `robot_mode_service_cpp`) actively running before running client or service call commands. If Terminal 1 is not running, lookups will hang with `waiting for service to become available...`. Both `/robot/set_run_mode` and `/robot/set_mode` are valid endpoints in Lesson 03. Always issue `reset` between consecutive test runs to return from `STOPPED` to `IDLE`.
 
 #### Terminal 1 — Option A: Start Robot Mode Service (Python)
@@ -777,7 +781,9 @@ Action servers: 1
   * Parameter: `max_speed` (Double, default: `1.0`, range: `0.1` to `3.0`)
   * Dynamic Callback: Validates parameter bounds and rejects illegal inputs at runtime
 
-> [!IMPORTANT] Node Graph Name vs. Binary Name
+> [!IMPORTANT]
+> **Node Graph Name vs. Binary Name**
+>
 > Both Python and C++ nodes register on the computation graph under the name **`/configurable_robot_node`**.
 > Always use `/configurable_robot_node` in `ros2 param` commands (targeting `/configurable_robot_node_cpp` will return `Node not found`).
 
@@ -925,7 +931,9 @@ ros2 node list
 * **Coordinate Frames:**
   * `world` $\rightarrow$ `base_footprint` $\rightarrow$ `robot_base` $\rightarrow$ `laser_sensor` / `imu_link` / `camera_link` / `left_wheel` / `right_wheel`
 
-> [!IMPORTANT] Broadcaster & Listener Multi-Terminal Dependency
+> [!IMPORTANT]
+> **Broadcaster & Listener Multi-Terminal Dependency**
+>
 > `tf2_echo` (Step 3) and `sensor_coordinate_listener` (Step 4) are **listeners** (consumers) and require active broadcasters to populate the TF tree.
 > You **must keep Step 1 (Terminal 1) actively running** (`view_simplebot.launch.py`, which launches `robot_state_publisher`, `joint_state_publisher`, and `static_world_broadcaster`) before running the inspection commands in Terminals 2, 3, 4, and 5. If Terminal 1 is not running, lookups will fail with `Invalid frame ID "laser_sensor" - frame does not exist`.
 
@@ -953,7 +961,9 @@ ros2 launch ros2_learning_tf2 view_simplebot.launch.py use_rviz:=false
 [robot_state_publisher-1] [INFO] [...] [robot_state_publisher]: got segment robot_base
 [joint_state_publisher-2] [INFO] [...] [joint_state_publisher]: Waiting for robot_description to be published on the robot_description topic...
 ```
-> [!NOTE] Normal Startup Log (`Waiting for robot_description...`)
+> [!NOTE]
+> **Normal Startup Log (`Waiting for robot_description...`)**
+>
 > Seeing `[joint_state_publisher]: Waiting for robot_description to be published on the robot_description topic...` is **normal startup behavior**, not an error. `joint_state_publisher` prints this once while waiting to receive the URDF from `robot_state_publisher`; verify it immediately with Step 2 below.
 
 #### 1. Step 1 (Terminal 1) — Option B: Launch SimpleBot with 3D RViz2 GUI
@@ -1259,7 +1269,9 @@ ros2 topic echo /lifecycle_sensor/readings
 data: 'Sensor Laser Scan Data #4 - Range: 2.85m'
 ---
 ```
-> [!NOTE] Expected Initial Warning
+> [!NOTE]
+> **Expected Initial Warning**
+>
 > When you first run `ros2 topic echo`, ROS 2 will show `WARNING: topic [/lifecycle_sensor/readings] does not appear to be published yet`. This is expected because unconfigured lifecycle nodes do not publish. Once you run Step B & Step C in Terminal 3, messages will begin streaming!
 
 #### Terminal 3 — Interactive CLI Lifecycle Transitions

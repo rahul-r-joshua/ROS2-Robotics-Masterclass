@@ -1241,12 +1241,16 @@ ros2_learning_launch system_monitor_py
 
 ## 🚀 Stage 6: Running & Orchestrating Nodes
 
-> [!CAUTION] Stop the Previous Launch File Before Starting the Next
+> [!CAUTION]
+> **Stop the Previous Launch File Before Starting the Next**
+>
 > Press **`Ctrl+C`** in your terminal before moving from one scenario to the next. Scenarios A–D start overlapping node names (`/sensor_publisher`, `/data_processor`, `/system_monitor`); running two launch files at once causes duplicate nodes and mixed sensor streams.
 
 ### Scenario A: Standard Multi-Node Pipeline (`demo.launch.py` & `demo_cpp.launch.py`)
 
-> [!NOTE] Understanding the Scrolling Logs & Coordinated Shutdown
+> [!NOTE]
+> **Understanding the Scrolling Logs & Coordinated Shutdown**
+>
 > - `[sensor_publisher-1]` publishes simulated distance readings (meters) to `/sensor/raw_data`.
 > - `[data_processor-2]` computes a 5-point moving average and publishes it to `/sensor/filtered_data`.
 > - `[system_monitor-3]` checks that the filtered clearance stays safe (`[MONITOR] Clearance safe: ...`).
@@ -1353,7 +1357,9 @@ ros2 launch ros2_learning_launch namespaced.launch.py
 [sensor_publisher-4] [INFO] [robot_beta.sensor_pub]: SensorPublisher 'sonar_range' publishing on 'sensor/raw_data' at 2.0 Hz
 [sensor_publisher-1] [INFO] [robot_alpha.sensor_pub]: SensorPublisher 'sonar_range' publishing on 'sensor/raw_data' at 2.0 Hz
 ```
-> [!NOTE] Why Namespaces?
+> [!NOTE]
+> **Why Namespaces?**
+>
 > `namespaced.launch.py` runs two isolated robot stacks (`/robot_alpha` and `/robot_beta`) from the same executables without topic or parameter collisions.
 
 **Terminal 2 — Verify Both Isolated Robot Stacks:**
@@ -1404,7 +1410,9 @@ ros2 launch ros2_learning_launch remapped.launch.py
 [sensor_publisher-1] [INFO] [remapped_sensor_publisher]: [sonar_range] Raw reading: 2.67 m
 [data_processor-2] [INFO] [remapped_data_processor]: Processed: Raw=2.67 m | 5-pt Moving Average=2.67 m
 ```
-> [!NOTE] Why Topic Remapping?
+> [!NOTE]
+> **Why Topic Remapping?**
+>
 > Remaps `sensor/raw_data` $\to$ `training_robot/sonar` and `sensor/filtered_data` $\to$ `training_robot/filtered_sonar` at launch time without modifying C++ or Python source code.
 
 **Terminal 2 — Verify Remapped Node & Topic Names:**
@@ -1463,7 +1471,9 @@ ros2 launch ros2_learning_launch hybrid_demo.launch.py
 [data_processor_cpp-2] [INFO] [data_processor]: Processed: Raw=1.76 m | 5-pt Moving Average=1.76 m
 [system_monitor_cpp-3] [INFO] [system_monitor]: [MONITOR] Clearance safe: 1.76 m
 ```
-> [!NOTE] Why Hybrid Launch?
+> [!NOTE]
+> **Why Hybrid Launch?**
+>
 > Demonstrates mixing a Python `sensor_publisher_py` node (`sensor_name: hybrid_sonar`) with C++ `data_processor_cpp` and C++ `system_monitor_cpp` nodes seamlessly over DDS.
 
 **Terminal 2 — Verify Hybrid Graph & Parameters:**

@@ -2029,7 +2029,9 @@ source install/setup.bash
 
 ## ▶️ Stage 5: Multi-Terminal Execution & Verification
 
-> [!CAUTION] Run Option A (Python) OR Option B (C++), Not Both at Once
+> [!CAUTION]
+> **Run Option A (Python) OR Option B (C++), Not Both at Once**
+>
 > Both `virtual_delivery_robot.launch.py` and `virtual_delivery_robot_cpp.launch.py` launch `/delivery_robot_node` and `/mission_manager_node`. Stop Option A (`Ctrl+C`) before running Option B.
 
 ### Option A: Complete Python System Launch

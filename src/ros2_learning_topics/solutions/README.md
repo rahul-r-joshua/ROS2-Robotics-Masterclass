@@ -491,7 +491,9 @@ source ~/ros2_basics_ws/install/setup.bash
 
 ### Testing Challenge 1 (Multiplexer):
 
-> [!CAUTION] Run Either Option A OR Option B in Terminal 1 (Not Both)
+> [!CAUTION]
+> **Run Either Option A OR Option B in Terminal 1 (Not Both)**
+>
 > Both `cmd_vel_multiplexer` and `cmd_vel_multiplexer_cpp` publish to `/robot/cmd_vel`. Run only one of them in Terminal 1, and press `Ctrl+C` before testing Challenge 2 below.
 
 #### Terminal 1 — Option A: Run Multiplexer Node (Python)
@@ -579,7 +581,9 @@ publishing #1: std_msgs.msg.Bool(data=False)
 
 ### Testing Challenge 2 (Safety Filter):
 
-> [!CAUTION] Stop Challenge 1 First & Pick One Option per Terminal
+> [!CAUTION]
+> **Stop Challenge 1 First & Pick One Option per Terminal**
+>
 > Stop `cmd_vel_multiplexer*` from Challenge 1 first (`Ctrl+C`), then launch **either** Python or C++ in Terminal 1 (`velocity_publisher*`) and **either** Python or C++ in Terminal 2 (`velocity_filter_node*`).
 
 #### Terminal 1 — Option A: Run Velocity Publisher (Python)

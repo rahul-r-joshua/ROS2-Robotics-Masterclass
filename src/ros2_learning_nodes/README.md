@@ -77,8 +77,11 @@ Follow the hands-on workflow: create all source files and headers first using `t
 
 ### Step 0: Prepare a Clean Workspace (If Rebuilding Lessons 01–10 From Scratch After `git clone`)
 
-> [!IMPORTANT] Why Back Up `src/` Before Creating Lessons 01–10 Yourself?
+> [!IMPORTANT]
+> **Why Back Up `src/` Before Creating Lessons 01–10 Yourself?**
+>
 > If you cloned this repository, `~/ros2_basics_ws/src/` already contains all 10 finished lesson packages (`ros2_learning_nodes` through `ros2_learning_capstone`).
+>
 > - **Want to just run the existing code?** Skip Step 0 and use `bash scripts/build_all.sh`!
 > - **Want to type and build Lessons 01–10 yourself from scratch?** Move the reference `src/` folder aside into `src_backup/` and add `COLCON_IGNORE` so `colcon build` does **not** see duplicate packages:
 
@@ -96,7 +99,9 @@ cd ~/ros2_basics_ws/src
 3. `touch .../src_backup/COLCON_IGNORE` — Tells `colcon` to ignore `src_backup/` so it won't cause duplicate-package errors when you create your own packages in `src/`.
 4. `mkdir -p ~/ros2_basics_ws/src` — Gives you a clean, empty `src/` folder ready for Lessons 01–10.
 
-> [!TIP] After Running Step 0
+> [!TIP]
+> **After Running Step 0**
+>
 > - **Open a fresh terminal** (or run `source /opt/ros/humble/setup.bash` in a clean shell) so the old `install/setup.bash` is not still sourced before building your own Lesson 01 package.
 > - **When you reach Lesson 04 (`ros2_learning_actions`):** Lesson 04 uses custom action definitions from Lesson 08 (`ros2_learning_interfaces`). Copy it temporarily from your backup (`cp -r ~/ros2_basics_ws/src_backup/ros2_learning_interfaces ~/ros2_basics_ws/src/`), or complete Lesson 08 first.
 > - **Always stop one lesson (`Ctrl+C`)** before launching the next so nodes/topics/TF frames do not collide at runtime (or isolate terminals with separate `export ROS_DOMAIN_ID=<n>` values).
@@ -913,7 +918,9 @@ ros2_learning_nodes talker_node_cpp
 
 Open separate terminal windows or tabs:
 
-> [!TIP] Why `_py` Aliases Exist & What Can Run Together
+> [!TIP]
+> **Why `_py` Aliases Exist & What Can Run Together**
+>
 > - `hello_node` (Option A) and `hello_node_py` (Option B) launch the **same** Python script and register `/hello_node` — run only one of them at a time (same for `companion_node` vs. `companion_node_py`).
 > - `hello_node_cpp` registers `/hello_node_cpp`, so you **can** run Python and C++ nodes at the same time in separate terminals without name collisions.
 

@@ -978,7 +978,9 @@ source install/setup.bash
 
 ### Experiment 2: C++ Publisher $\rightarrow$ Python Subscriber
 
-> [!CAUTION] Stop Experiment 1 First
+> [!CAUTION]
+> **Stop Experiment 1 First**
+>
 > Press **`Ctrl+C`** in Experiment 1's terminals before starting Experiment 2. Both `velocity_publisher_py` and `velocity_publisher_cpp` publish to the same `/robot/cmd_vel` topic — leaving both running mixes two velocity streams at the subscriber.
 
 - **Terminal 1 (C++ Publisher):**
@@ -1013,7 +1015,9 @@ source install/setup.bash
 
 ### Experiment 3: Simple String Publisher & Subscriber (`/chatter`)
 
-> [!NOTE] Separate Topic (`/chatter` vs. `/robot/cmd_vel`)
+> [!NOTE]
+> **Separate Topic (`/chatter` vs. `/robot/cmd_vel`)**
+>
 > Unlike Experiments 1–2 (which stream `geometry_msgs/msg/Twist` on `/robot/cmd_vel`), `simple_publisher` and `simple_subscriber` send plain text (`std_msgs/msg/String`) on `/chatter`.
 
 - **Terminal 1 (Python or C++ Publisher):**

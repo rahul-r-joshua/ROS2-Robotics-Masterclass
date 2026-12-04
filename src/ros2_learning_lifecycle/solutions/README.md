@@ -326,10 +326,14 @@ source ~/ros2_basics_ws/install/setup.bash
 
 ## 🚀 Execution & Verification (Multi-Terminal)
 
-> [!CAUTION] Run Option 1 OR Option 2 (Not Both Together)
+> [!CAUTION]
+> **Run Option 1 OR Option 2 (Not Both Together)**
+>
 > Stop Option 1 (`Ctrl+C`) before running Option 2 so two `/lifecycle_sensor_node` instances do not collide.
 
-> [!NOTE] Optional: Watch Readings Stream During the 3s Active Window
+> [!NOTE]
+> **Optional: Watch Readings Stream During the 3s Active Window**
+>
 > Open a 3rd terminal and run `source ~/ros2_basics_ws/install/setup.bash && ros2 topic echo /lifecycle_sensor/readings std_msgs/msg/String` before starting Terminal 2. You will see messages start only while the node is `ACTIVE` and pause when the watchdog deactivates it, after which `automated_lifecycle_manager` exits cleanly.
 
 ### Option 1: Python Solution Pipeline

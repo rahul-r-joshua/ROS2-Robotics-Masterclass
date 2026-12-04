@@ -1709,7 +1709,9 @@ source install/setup.bash
 
 ## 🚀 Stage 6: Running & Verifying Transforms
 
-> [!IMPORTANT] Multi-Terminal Broadcaster & Listener Architecture
+> [!IMPORTANT]
+> **Multi-Terminal Broadcaster & Listener Architecture**
+>
 > In TF2, `sensor_coordinate_listener` (Terminal 3) and `tf2_echo` (Terminal 4) are **listeners** (consumers); they do **not** generate transforms.
 > For the listener to resolve frames, the broadcasters must be actively running in parallel:
 > - **Terminal 1** (`static_frame_broadcaster`): Publishes the static `robot_base` $\to$ `laser_sensor` transform.
@@ -1885,7 +1887,9 @@ ros2 run tf2_tools view_frames -o frames
 
 #### Launch Complete TF2 Demo Pipeline (`tf2_demo.launch.py`)
 
-> [!CAUTION] Stop Manual Scenario A Terminals (1–3) Before Launching
+> [!CAUTION]
+> **Stop Manual Scenario A Terminals (1–3) Before Launching**
+>
 > Press **`Ctrl+C`** to close the manually launched nodes from Scenario A (`static_frame_broadcaster`, `dynamic_frame_broadcaster`, `sensor_coordinate_listener`) before running `tf2_demo.launch.py`, or you will have duplicate broadcasters publishing conflicting `world -> robot_base` and `robot_base -> laser_sensor` transforms!
 
 ```bash
@@ -1957,7 +1961,9 @@ At time 0.0
 
 ### Scenario C: Visualizing & Verifying SimpleBot (URDF + RViz2)
 
-> [!CAUTION] Stop `tf2_demo.launch.py` Before Launching SimpleBot
+> [!CAUTION]
+> **Stop `tf2_demo.launch.py` Before Launching SimpleBot**
+>
 > Stop any broadcasters left running from Scenario A or `tf2_demo.launch.py` (`Ctrl+C`) first — `view_simplebot.launch.py` broadcasts `world -> base_footprint` alongside the URDF `robot_state_publisher` (`base_footprint -> robot_base`).
 
 #### Terminal 1 — Option A: Launch SimpleBot with 3D RViz2 GUI
@@ -1992,7 +1998,9 @@ ros2 launch ros2_learning_tf2 view_simplebot.launch.py use_rviz:=false
 [joint_state_publisher-2] [INFO] ... [joint_state_publisher]: Waiting for robot_description to be published on the robot_description topic...
 ```
 
-> [!NOTE] Is `[joint_state_publisher]: Waiting for robot_description...` an error?
+> [!NOTE]
+> **Is `[joint_state_publisher]: Waiting for robot_description...` an error?**
+>
 > **No! That message is normal startup behavior.** Think of `robot_state_publisher` as the teacher announcing the robot blueprint on the `/robot_description` topic, and `joint_state_publisher` prints `"Waiting for..."` once as it tunes in to listen. As soon as `got segment ...` appears, it receives the blueprint automatically and begins publishing the wheel joint angles. You can prove it is working with the Terminal 2 checks below!
 
 #### Terminal 2 — Step 1: Check That All 3 Robot Nodes Are Running

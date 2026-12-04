@@ -317,10 +317,14 @@ int main(int argc, char ** argv)
 
 ## 🚀 Execution Commands
 
-> [!IMPORTANT] Run Either Option A OR Option B in Terminal 1
+> [!IMPORTANT]
+> **Run Either Option A OR Option B in Terminal 1**
+>
 > Both Python and C++ versions register as `/strict_limits_robot_node`. Stop the first one with `Ctrl+C` before running the other.
 
-> [!TIP] Why Test Step B After Triggering E-Stop?
+> [!TIP]
+> **Why Test Step B After Triggering E-Stop?**
+>
 > Once `emergency_stop_triggered` is set to `true` in Step A, the interlock forces `max_speed` to `0.0` and `enabled` to `false`. Step B intentionally tries to raise `max_speed` to `1.5` so you can verify that the safety callback rejects unsafe speed updates while E-Stop is active.
 
 ### Terminal 1 — Option A: Run Strict Limits Node (Python)

@@ -100,8 +100,11 @@ ALL 10 LESSONS VERIFIED AND CONFIRMED 100% OPERATIONAL!
 ============================================================
 ```
 
-> [!TIP] Want to Build Lessons 01–10 Yourself From Scratch (Without Package Overlap)?
+> [!TIP]
+> **Want to Build Lessons 01–10 Yourself From Scratch (Without Package Overlap)?**
+>
 > Because the cloned repository already includes all 10 finished packages in `src/`, **do not** create new duplicate `ros2_learning_*` packages directly alongside them. Instead:
+>
 > - **To run everything as-is:** Keep the repo as-is and follow the commands below (press `Ctrl+C` between lessons, or isolate terminals with separate `ROS_DOMAIN_ID` values).
 > - **To code Lessons 01–10 from scratch inside `~/ros2_basics_ws`:** Follow **Step 0** at the start of [Lesson 01](src/ros2_learning_nodes/README.md) (`clean_build.sh`, move `src/` to `src_backup/`, add `COLCON_IGNORE`, create an empty `src/`, and open a fresh terminal).
 

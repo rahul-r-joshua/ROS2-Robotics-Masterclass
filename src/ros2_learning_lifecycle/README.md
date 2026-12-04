@@ -1122,7 +1122,9 @@ source install/setup.bash
 
 ### Option A: Interactive CLI Control
 
-> [!CAUTION] Run Only One Sensor Instance in Terminal 1
+> [!CAUTION]
+> **Run Only One Sensor Instance in Terminal 1**
+>
 > `lifecycle_sensor_node` (Python), `lifecycle_demo.launch.py`, and `lifecycle_sensor_node_cpp` (C++) all register as `/lifecycle_sensor_node`. Run **only one** of those commands in Terminal 1, and press `Ctrl+C` before switching.
 
 #### Terminal 1 — Option A: Start Unconfigured Lifecycle Node (Python)
@@ -1196,7 +1198,9 @@ data: 'Sensor Laser Scan Data #1 - Range: 2.85m'
 ---
 ```
 
-> [!NOTE] Understanding the "Topic does not appear to be published yet" Warning
+> [!NOTE]
+> **Understanding the "Topic does not appear to be published yet" Warning**
+>
 > When you first run `ros2 topic echo` in Terminal 2, ROS 2 reports:
 > `WARNING: topic [/lifecycle_sensor/readings] does not appear to be published yet. Could not determine the type for the passed topic.`
 > **This is expected and correct behavior!** In ROS 2 Lifecycle architecture, the publisher remains dormant while in `unconfigured` / `inactive` state and does NOT advertise or send data over DDS.
@@ -1289,10 +1293,14 @@ Transitioning successful
 
 ### Option B: Programmatic Lifecycle Demonstration
 
-> [!CAUTION] Stop Option A First
+> [!CAUTION]
+> **Stop Option A First**
+>
 > Press **`Ctrl+C`** to close the sensor node from Option A before running Option B, so `/lifecycle_sensor_node` starts cleanly in the `unconfigured` state for the manager node.
 
-> [!NOTE] Why Use a Programmatic Lifecycle Manager?
+> [!NOTE]
+> **Why Use a Programmatic Lifecycle Manager?**
+>
 > Real robot deployments do not type `ros2 lifecycle set ...` manually at boot; a supervisor node (`lifecycle_manager_node`) transitions sensor/driver nodes deterministically in sequence (`configure -> activate`) and tears them down safely on exit.
 
 #### Terminal 1 — Option A: Launch Python Sensor Node

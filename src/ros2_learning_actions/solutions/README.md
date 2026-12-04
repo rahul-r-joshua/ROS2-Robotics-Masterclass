@@ -350,7 +350,9 @@ int main(int argc, char ** argv)
 
 ## 🚀 Execution Commands
 
-> [!CAUTION] Start Either Option A OR Option B in Terminal 1 (Not Both)
+> [!CAUTION]
+> **Start Either Option A OR Option B in Terminal 1 (Not Both)**
+>
 > Both action servers register `/move_distance`. Run only one server in Terminal 1, then run either Python or C++ `cancel_client` in Terminal 2.
 
 ### Terminal 1 — Option A: Start Action Server (Python)
