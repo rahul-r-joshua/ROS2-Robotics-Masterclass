@@ -1425,6 +1425,7 @@ flowchart LR
 ```
 
 > **The Grand Finale!** You have now mastered:
+>
 > - Nodes & Topics (Lessons 01 & 02)
 > - Services & Actions (Lessons 03 & 04)
 > - Dynamic Parameters & Launch Systems (Lessons 05 & 06)

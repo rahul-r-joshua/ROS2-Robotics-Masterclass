@@ -1714,6 +1714,7 @@ source install/setup.bash
 >
 > In TF2, `sensor_coordinate_listener` (Terminal 3) and `tf2_echo` (Terminal 4) are **listeners** (consumers); they do **not** generate transforms.
 > For the listener to resolve frames, the broadcasters must be actively running in parallel:
+>
 > - **Terminal 1** (`static_frame_broadcaster`): Publishes the static `robot_base` $\to$ `laser_sensor` transform.
 > - **Terminal 2** (`dynamic_frame_broadcaster`): Publishes the dynamic `world` $\to$ `robot_base` transform.
 > Keep Terminals 1 and 2 open and running simultaneously before executing the commands in Terminals 3 and 4!

@@ -131,10 +131,12 @@ ALL 10 LESSONS VERIFIED AND CONFIRMED 100% OPERATIONAL!
 
 For an exhaustive theoretical breakdown, ROS 2 architecture deep-dives, and sequential per-lesson command walk-throughs, refer to the comprehensive [**Master Reference Guide (`src/Master_Readme.md`)**](src/Master_Readme.md). (Challenge solutions and their commands live inside each lesson's `solutions/README.md`.)
 
-> 💡 **What’s inside `Master_Readme.md`?**
-> - In-depth ROS 2 architectural diagrams and middleware (DDS) explanations.
-> - Side-by-side Python (`rclpy`) vs C++ (`rclcpp`) design patterns and idioms.
-> - Full troubleshooting matrix and hands-on terminal command logs for all 10 lessons.
+> [!NOTE]
+> **What’s inside `Master_Readme.md`?**
+>
+> - Complete 10-lesson curriculum index and detailed helper script guide (`build_all.sh`, `clean_build.sh`, `verify_all_lessons.py`, `setup_environment.sh`).
+> - Side-by-side Python (`rclpy`) vs C++ (`rclcpp`) architecture comparison and multi-terminal / DDS runtime behavior notes.
+> - Sequential step-by-step terminal commands with plain-English explanations and verified expected outputs for all 10 lessons. *(Per-lesson Mermaid architecture diagrams and troubleshooting tables are inside each lesson's `README.md`.)*
 
 ---
 
