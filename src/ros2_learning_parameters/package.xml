@@ -1,5 +1,11 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!--
+  Author: Rahul Ramasamy
+  Email: rahul.r.joshua123@gmail.com
+  GitHub: https://github.com/rahul-r-joshua
+  Portfolio: https://rahul-r-joshua.github.io/portfolio/
+-->
 <package format="3">
   <name>ros2_learning_parameters</name>
   <version>1.0.0</version>
@@ -14,6 +20,9 @@
   <depend>rclcpp</depend>
   <depend>rclpy</depend>
   <depend>rcl_interfaces</depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

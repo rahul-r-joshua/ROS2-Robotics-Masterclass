@@ -23,6 +23,13 @@ Both solutions are implemented in **Python** (`rclpy`) and **C++** (`rclcpp`).
 
 ### 1. Python Solution (`solutions/cmd_vel_multiplexer.py`)
 
+```bash
+mkdir -p ~/ros2_basics_ws/src/ros2_learning_topics/solutions
+cd ~/ros2_basics_ws/src/ros2_learning_topics/solutions
+touch cmd_vel_multiplexer.py && chmod +x cmd_vel_multiplexer.py
+gedit cmd_vel_multiplexer.py &
+```
+
 ```python
 #!/usr/bin/env python3
 """
@@ -33,6 +40,9 @@ Switches between autonomous navigation (/robot/nav_cmd_vel) and manual teleopera
 to /robot/cmd_vel.
 
 Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy
@@ -111,7 +121,21 @@ if __name__ == '__main__':
 ### 2. C++ Solution
 
 #### Header File (`include/ros2_learning_topics/cmd_vel_multiplexer.hpp`)
+
+```bash
+mkdir -p ~/ros2_basics_ws/src/ros2_learning_topics/include/ros2_learning_topics
+cd ~/ros2_basics_ws/src/ros2_learning_topics/include/ros2_learning_topics
+touch cmd_vel_multiplexer.hpp
+gedit cmd_vel_multiplexer.hpp &
+```
 ```cpp
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #pragma once
 
 #include <memory>
@@ -143,11 +167,19 @@ private:
 ```
 
 #### Implementation File (`solutions/cmd_vel_multiplexer.cpp`)
+
+```bash
+mkdir -p ~/ros2_basics_ws/src/ros2_learning_topics/solutions
+cd ~/ros2_basics_ws/src/ros2_learning_topics/solutions
+touch cmd_vel_multiplexer.cpp
+gedit cmd_vel_multiplexer.cpp &
+```
 ```cpp
 /**
- * @file cmd_vel_multiplexer.cpp
- * @brief Solution to Lesson 02 Challenge: Command Velocity Multiplexer in C++
- * @author Rahul Ramasamy
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
 
 #include "ros2_learning_topics/cmd_vel_multiplexer.hpp"
@@ -221,15 +253,25 @@ int main(int argc, char * argv[])
 
 ### 1. Python Solution (`solutions/velocity_filter_node.py`)
 
+```bash
+mkdir -p ~/ros2_basics_ws/src/ros2_learning_topics/solutions
+cd ~/ros2_basics_ws/src/ros2_learning_topics/solutions
+touch velocity_filter_node.py && chmod +x velocity_filter_node.py
+gedit velocity_filter_node.py &
+```
+
 ```python
 #!/usr/bin/env python3
 """
 Solution to Lesson 02 Challenge:
-Velocity Safety Filter Node (Python).
+Velocity Safety Filter Node.
 Subscribes to '/robot/cmd_vel', limits linear and angular speed,
 and republishes safe commands to '/robot/safe_cmd_vel'.
 
 Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy
@@ -295,7 +337,7 @@ def main(args=None):
     try:
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
-        pass
+        node.get_logger().info("Filter node stopped.")
     finally:
         node.destroy_node()
         if rclpy.ok():
@@ -311,7 +353,21 @@ if __name__ == '__main__':
 ### 2. C++ Solution
 
 #### Header File (`include/ros2_learning_topics/velocity_filter_node.hpp`)
+
+```bash
+mkdir -p ~/ros2_basics_ws/src/ros2_learning_topics/include/ros2_learning_topics
+cd ~/ros2_basics_ws/src/ros2_learning_topics/include/ros2_learning_topics
+touch velocity_filter_node.hpp
+gedit velocity_filter_node.hpp &
+```
 ```cpp
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #pragma once
 
 #include <memory>
@@ -339,11 +395,21 @@ private:
 ```
 
 #### Implementation File (`solutions/velocity_filter_node.cpp`)
+
+```bash
+mkdir -p ~/ros2_basics_ws/src/ros2_learning_topics/solutions
+cd ~/ros2_basics_ws/src/ros2_learning_topics/solutions
+touch velocity_filter_node.cpp
+gedit velocity_filter_node.cpp &
+```
 ```cpp
 /**
  * @file velocity_filter_node.cpp
  * @brief Solution to Lesson 02 Challenge: Velocity Safety Filter in C++
- * @author Rahul Ramasamy
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
 
 #include "ros2_learning_topics/velocity_filter_node.hpp"
@@ -353,7 +419,7 @@ namespace ros2_learning_topics
 {
 
 VelocityFilterNode::VelocityFilterNode(double max_linear, double max_angular)
-: Node("velocity_filter_node"),
+: Node("velocity_filter_node_cpp"),
   max_linear_speed_(max_linear),
   max_angular_speed_(max_angular)
 {
@@ -425,79 +491,212 @@ source ~/ros2_basics_ws/install/setup.bash
 
 ### Testing Challenge 1 (Multiplexer):
 
+> [!CAUTION] Run Either Option A OR Option B in Terminal 1 (Not Both)
+> Both `cmd_vel_multiplexer` and `cmd_vel_multiplexer_cpp` publish to `/robot/cmd_vel`. Run only one of them in Terminal 1, and press `Ctrl+C` before testing Challenge 2 below.
+
 #### Terminal 1 — Option A: Run Multiplexer Node (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_topics cmd_vel_multiplexer
 ```
+*What this runs:* Starts the Python velocity multiplexer, which starts in autonomous mode and listens for commands on `/robot/nav_cmd_vel`, `/robot/teleop_cmd_vel`, and `/robot/enable_autonomous`.
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [cmd_vel_multiplexer]: CmdVelMultiplexer (Python) active. Routing commands to /robot/cmd_vel.
+[INFO] [<timestamp>] [cmd_vel_multiplexer]: [MUX ROUTE: AUTO] Passing autonomous navigation command
+[INFO] [<timestamp>] [cmd_vel_multiplexer]: [MUX SWITCH] Autonomous Mode is now: DISABLED (TELEOP PRIORITY)
+```
+*What the output means:* The first line shows the switch is ready; once Terminal 2 sends autonomous commands it logs `[MUX ROUTE: AUTO]`, and when Terminal 4 flips the switch it logs `[MUX SWITCH]`.
 
 #### Terminal 1 — Option B: Run Multiplexer Node (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_topics cmd_vel_multiplexer_cpp
 ```
+*What this runs:* Starts the C++ version of the velocity multiplexer with the exact same topic-switching behavior as Option A.
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [cmd_vel_multiplexer_cpp]: CmdVelMultiplexer (C++) active. Routing commands to /robot/cmd_vel.
+[INFO] [<timestamp>] [cmd_vel_multiplexer_cpp]: [MUX ROUTE: AUTO] Passing nav command
+[INFO] [<timestamp>] [cmd_vel_multiplexer_cpp]: [MUX SWITCH] Autonomous Mode is now: DISABLED (TELEOP PRIORITY)
+```
+*What the output means:* `[cmd_vel_multiplexer_cpp]` boots up ready to route autonomous commands first, then switches to manual teleop when told by `/robot/enable_autonomous`.
 
 #### Terminal 2 — Publish Autonomous Nav Cmd
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 topic pub -r 5 /robot/nav_cmd_vel geometry_msgs/msg/Twist "{linear: {x: 1.0}}"
 ```
+*What this runs:* Pretends to be an autonomous navigation planner by sending a `1.0 m/s` forward command on `/robot/nav_cmd_vel` 5 times per second (`-r 5`).
+
+*Expected Output:*
+```text
+publisher: beginning loop
+publishing #1: geometry_msgs.msg.Twist(linear=geometry_msgs.msg.Vector3(x=1.0, y=0.0, z=0.0), angular=geometry_msgs.msg.Vector3(x=0.0, y=0.0, z=0.0))
+
+publishing #2: geometry_msgs.msg.Twist(linear=geometry_msgs.msg.Vector3(x=1.0, y=0.0, z=0.0), angular=geometry_msgs.msg.Vector3(x=0.0, y=0.0, z=0.0))
+```
+*What the output means:* Each `publishing #N` block confirms a new `Twist` message with `x=1.0` was sent out; while autonomous mode is enabled, Terminal 1 forwards these to `/robot/cmd_vel`.
 
 #### Terminal 3 — Echo Routed Output
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 topic echo /robot/cmd_vel
 ```
+*What this checks:* Watches the output topic `/robot/cmd_vel` in real time to verify which input the multiplexer is letting through.
+
+*Expected Output:*
+```text
+linear:
+  x: 1.0
+  y: 0.0
+  z: 0.0
+angular:
+  x: 0.0
+  y: 0.0
+  z: 0.0
+---
+```
+*What the output means:* Seeing `x: 1.0` confirms the multiplexer is passing Terminal 2's autonomous commands through to `/robot/cmd_vel` (and once you switch to teleop in Terminal 4, these messages stop arriving from `/robot/nav_cmd_vel`).
 
 #### Terminal 4 — Switch to Manual Teleop
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 topic pub --once -w 0 /robot/enable_autonomous std_msgs/msg/Bool "{data: false}"
 ```
+*What this runs:* Sends a single `false` boolean message (`--once`) to `/robot/enable_autonomous` to flip the multiplexer from autonomous mode to manual teleoperation.
+
+*Expected Output:*
+```text
+publisher: beginning loop
+publishing #1: std_msgs.msg.Bool(data=False)
+```
+*What the output means:* One message (`data=False`) was published and the command exits cleanly; immediately check Terminal 1 to see `[MUX SWITCH] Autonomous Mode is now: DISABLED (TELEOP PRIORITY)`.
 
 ---
 
 ### Testing Challenge 2 (Safety Filter):
 
+> [!CAUTION] Stop Challenge 1 First & Pick One Option per Terminal
+> Stop `cmd_vel_multiplexer*` from Challenge 1 first (`Ctrl+C`), then launch **either** Python or C++ in Terminal 1 (`velocity_publisher*`) and **either** Python or C++ in Terminal 2 (`velocity_filter_node*`).
+
 #### Terminal 1 — Option A: Run Velocity Publisher (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_topics velocity_publisher
 ```
+*What this runs:* Starts the Python velocity publisher, sending oscillating speeds on `/robot/cmd_vel` that climb up to `0.70 m/s` linear and `0.30 rad/s` angular (higher than the safety filter limits).
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [velocity_publisher]: VelocityPublisher active on '/robot/cmd_vel' at 5.0 Hz.
+[INFO] [<timestamp>] [velocity_publisher]: Sent /robot/cmd_vel -> Linear X: 0.52 m/s, Angular Z: 0.30 rad/s
+[INFO] [<timestamp>] [velocity_publisher]: Sent /robot/cmd_vel -> Linear X: 0.54 m/s, Angular Z: 0.29 rad/s
+[INFO] [<timestamp>] [velocity_publisher]: Sent /robot/cmd_vel -> Linear X: 0.56 m/s, Angular Z: 0.29 rad/s
+```
+*What the output means:* Notice how `Linear X` rises above `0.55 m/s` (and `Angular Z` starts above `0.25 rad/s`), giving the safety filter unsafe speeds to clamp down.
 
 #### Terminal 1 — Option B: Run Velocity Publisher (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_topics velocity_publisher_cpp
 ```
+*What this runs:* Starts the C++ version of the velocity publisher, sending the same 5 Hz speed wave onto `/robot/cmd_vel`.
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [velocity_publisher_cpp]: VelocityPublisher (C++) active on '/robot/cmd_vel' at 5.0 Hz.
+[INFO] [<timestamp>] [velocity_publisher_cpp]: Sent /robot/cmd_vel (C++) -> Linear X: 0.52 m/s, Angular Z: 0.30 rad/s
+[INFO] [<timestamp>] [velocity_publisher_cpp]: Sent /robot/cmd_vel (C++) -> Linear X: 0.54 m/s, Angular Z: 0.29 rad/s
+[INFO] [<timestamp>] [velocity_publisher_cpp]: Sent /robot/cmd_vel (C++) -> Linear X: 0.56 m/s, Angular Z: 0.29 rad/s
+```
+*What the output means:* Just like Option A, this C++ node feeds raw speed commands into `/robot/cmd_vel` at 5 messages per second.
 
 #### Terminal 2 — Option A: Run Filter Node (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_topics velocity_filter_node
 ```
+*What this runs:* Starts the Python safety filter, which reads `/robot/cmd_vel`, caps linear speed at `0.55 m/s` and angular speed at `0.25 rad/s`, and publishes the safe speed to `/robot/safe_cmd_vel`.
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [velocity_filter_node]: VelocityFilterNode active: Clamping linear <= 0.55 m/s, angular <= 0.25 rad/s
+[WARN] [<timestamp>] [velocity_filter_node]: Clamping linear speed from 0.56 to 0.55 m/s!
+[WARN] [<timestamp>] [velocity_filter_node]: Clamping linear speed from 0.58 to 0.55 m/s!
+```
+*What the output means:* Every `[WARN]` line tells you the filter caught a speed command that was too fast (`0.56`, `0.58`, ...) and safely trimmed it back down to `0.55 m/s`.
 
 #### Terminal 2 — Option B: Run Filter Node (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_topics velocity_filter_node_cpp
 ```
+*What this runs:* Starts the C++ safety filter node, performing the exact same speed clamping from `/robot/cmd_vel` to `/robot/safe_cmd_vel`.
+
+*Expected Output (Terminal 2):*
+```text
+[INFO] [<timestamp>] [velocity_filter_node_cpp]: VelocityFilterNode (C++) active: Clamping linear <= 0.55 m/s, angular <= 0.25 rad/s
+[WARN] [<timestamp>] [velocity_filter_node_cpp]: Clamping linear speed from 0.56 to 0.55 m/s!
+[WARN] [<timestamp>] [velocity_filter_node_cpp]: Clamping linear speed from 0.58 to 0.55 m/s!
+```
+*What the output means:* The C++ filter enforces the same `0.55 m/s` linear and `0.25 rad/s` angular speed guardrails and logs a warning whenever it clamps an unsafe value.
 
 #### Terminal 3 — Echo Clamped Safe Velocity
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 topic echo /robot/safe_cmd_vel
 ```
+*What this checks:* Prints the filtered messages coming out on `/robot/safe_cmd_vel` so you can verify no unsafe speeds get through.
+
+*Expected Output:*
+```text
+linear:
+  x: 0.55
+  y: 0.0
+  z: 0.0
+angular:
+  x: 0.0
+  y: 0.0
+  z: 0.10870732634300202
+---
+```
+*What the output means:* Even when Terminal 1 sends `0.56`–`0.70 m/s`, `linear.x` here never goes above `0.55` (and `angular.z` never exceeds `0.25`), proving the safety filter is protecting the robot.
+
+---
+
+### Challenge 2 Solution (Topic Introspection via CLI):
+
+#### Measure Publishing Frequency (Hz):
+```bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 topic hz /robot/cmd_vel
+```
+*What this checks:* Measures how often messages are published to `/robot/cmd_vel` in messages per second (Hz).
+
+*Expected Output:*
+```text
+average rate: 4.999
+	min: 0.200s max: 0.200s std dev: 0.00014s window: 6
+```
+*What the output means:* `4.999` messages per second (about `0.200s` between each message) confirms the publisher is running steadily at 5 Hz.
+
+#### Measure Topic Bandwidth (bytes/sec):
+```bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 topic bw /robot/cmd_vel
+```
+*What this checks:* Measures how much network data (bytes per second) `/robot/cmd_vel` uses while streaming.
+
+*Expected Output:*
+```text
+Subscribed to [/robot/cmd_vel]
+265 B/s from 5 messages
+	Message size mean: 52 B min: 52 B max: 52 B
+```
+*What the output means:* Each `Twist` message is `52 B` (52 bytes), so sending 5 of them per second uses only ~`260`–`265 B/s` of bandwidth.
 
 ---
 

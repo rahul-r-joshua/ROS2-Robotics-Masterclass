@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Clean build artifacts, temporary logs, and Python cache files
+# Author: Rahul Ramasamy
+# Email: rahul.r.joshua123@gmail.com
+# GitHub: https://github.com/rahul-r-joshua
+# Portfolio: https://rahul-r-joshua.github.io/portfolio/
 # ==============================================================================
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

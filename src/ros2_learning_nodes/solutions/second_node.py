@@ -2,9 +2,15 @@
 """
 Solution to Lesson 01 Challenge:
 Creating an independent second node with a unique name, custom logging, and faster timer.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 
 
@@ -30,7 +36,7 @@ def main(args=None):
     node = SensorMonitorNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         node.get_logger().info("Shutting down sensor monitor...")
     finally:
         node.destroy_node()

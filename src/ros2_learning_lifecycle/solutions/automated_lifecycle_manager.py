@@ -4,10 +4,16 @@ Solution to Lesson 09 Challenge:
 Automated Lifecycle Watchdog Manager.
 Configures and activates a target lifecycle node, monitors its health,
 and handles clean deactivation and shutdown upon completion.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import time
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from lifecycle_msgs.srv import ChangeState, GetState
 from lifecycle_msgs.msg import Transition
@@ -37,7 +43,12 @@ class AutomatedLifecycleWatchdog(Node):
 
     def execute_managed_session(self, active_duration_sec: float = 5.0):
         self.get_logger().info(f"Connecting to /{self.target}...")
-        self.cli_change.wait_for_service()
+        if not self.cli_change.wait_for_service(timeout_sec=5.0):
+            self.get_logger().error(f"Service /{self.target}/change_state unavailable!")
+            return
+        if not self.cli_get.wait_for_service(timeout_sec=5.0):
+            self.get_logger().error(f"Service /{self.target}/get_state unavailable!")
+            return
 
         self.get_logger().info(f"1. Configuring node (Current: {self.get_state()})...")
         if not self.transition_to(Transition.TRANSITION_CONFIGURE):
@@ -64,9 +75,14 @@ class AutomatedLifecycleWatchdog(Node):
 def main(args=None):
     rclpy.init(args=args)
     watchdog = AutomatedLifecycleWatchdog()
-    watchdog.execute_managed_session(active_duration_sec=3.0)
-    watchdog.destroy_node()
-    rclpy.shutdown()
+    try:
+        watchdog.execute_managed_session(active_duration_sec=3.0)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        watchdog.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

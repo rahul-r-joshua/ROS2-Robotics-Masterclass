@@ -2,11 +2,13 @@
 """
 Lesson 01: Hello Node
 Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 Demonstrates fundamental rclpy node creation, periodic timers (heartbeats),
 and clean context shutdown.
 """
 
-import sys
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node

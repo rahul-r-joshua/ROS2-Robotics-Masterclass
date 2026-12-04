@@ -1,5 +1,11 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!--
+  Author: Rahul Ramasamy
+  Email: rahul.r.joshua123@gmail.com
+  GitHub: https://github.com/rahul-r-joshua
+  Portfolio: https://rahul-r-joshua.github.io/portfolio/
+-->
 <package format="3">
   <name>ros2_learning_capstone</name>
   <version>1.0.0</version>

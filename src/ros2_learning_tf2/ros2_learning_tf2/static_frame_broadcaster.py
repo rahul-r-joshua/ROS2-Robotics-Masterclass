@@ -3,6 +3,11 @@
 Lesson 07: Static Frame Broadcaster
 Publishes a permanent, unchanging transform between 'robot_base' and 'laser_sensor'.
 Mount position: 0.20m forward (x), 0.0m sideways (y), 0.15m up (z).
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy

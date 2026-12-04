@@ -8,6 +8,11 @@ Demonstrates transitions between:
 - active
 - finalized
 The node ONLY transmits sensor data when in the ACTIVE state.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy
@@ -56,7 +61,7 @@ class LifecycleSensorNode(LifecycleNode):
             self.destroy_timer(self.timer)
             self.timer = None
         if self.pub:
-            self.destroy_publisher(self.pub)
+            self.destroy_lifecycle_publisher(self.pub)
             self.pub = None
         self.get_logger().info("Cleanup complete. Node reset to [UNCONFIGURED].")
         return TransitionCallbackReturn.SUCCESS
@@ -64,7 +69,13 @@ class LifecycleSensorNode(LifecycleNode):
     def on_shutdown(self, state: LifecycleState) -> TransitionCallbackReturn:
         """Final shutdown handler."""
         self.get_logger().info(f"on_shutdown() callback called from state: [{state.label}]. Finalizing.")
-        return TransitionCallbackReturn.SUCCESS
+        if self.timer:
+            self.destroy_timer(self.timer)
+            self.timer = None
+        if self.pub:
+            self.destroy_lifecycle_publisher(self.pub)
+            self.pub = None
+        return super().on_shutdown(state)
 
     def _timer_callback(self):
         # In ROS 2 Lifecycle, LifecyclePublisher automatically silences messages if not active,

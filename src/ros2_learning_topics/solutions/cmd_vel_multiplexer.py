@@ -7,6 +7,9 @@ Switches between autonomous navigation (/robot/nav_cmd_vel) and manual teleopera
 to /robot/cmd_vel.
 
 Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy

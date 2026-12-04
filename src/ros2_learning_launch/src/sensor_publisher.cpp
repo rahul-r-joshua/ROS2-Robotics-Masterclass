@@ -1,3 +1,10 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #include <cmath>
 #include "ros2_learning_launch/sensor_publisher.hpp"
 
@@ -11,6 +18,10 @@ SensorPublisher::SensorPublisher()
   this->declare_parameter<std::string>("sensor_name", "sonar_range");
 
   double rate = this->get_parameter("publish_rate").as_double();
+  if (rate <= 0.0) {
+    RCLCPP_WARN(this->get_logger(), "Invalid publish_rate (%.2f); falling back to 2.0 Hz.", rate);
+    rate = 2.0;
+  }
   sensor_name_ = this->get_parameter("sensor_name").as_string();
 
   pub_ = this->create_publisher<std_msgs::msg::Float32>("sensor/raw_data", 10);

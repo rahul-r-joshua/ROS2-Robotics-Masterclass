@@ -24,6 +24,13 @@ Implementations are provided in both **Python** (`second_node.py`) and **C++** (
 
 ### 1. Python Solution (`solutions/second_node.py`)
 
+```bash
+mkdir -p ~/ros2_basics_ws/src/ros2_learning_nodes/solutions
+cd ~/ros2_basics_ws/src/ros2_learning_nodes/solutions
+touch second_node.py && chmod +x second_node.py
+gedit second_node.py &
+```
+
 File: [`solutions/second_node.py`](second_node.py)
 
 ```python
@@ -33,6 +40,9 @@ Solution to Lesson 01 Challenge:
 Creating an independent second node with a unique name, custom logging, and faster timer.
 
 Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy
@@ -78,14 +88,35 @@ if __name__ == '__main__':
 
 ### 2. C++ Solution (`solutions/second_node_cpp.cpp`)
 
+```bash
+cd ~/ros2_basics_ws/src/ros2_learning_nodes/solutions
+touch second_node_cpp.cpp
+gedit second_node_cpp.cpp &
+```
+
 File: [`solutions/second_node_cpp.cpp`](second_node_cpp.cpp)
 
 ```cpp
 /**
- * @file second_node_cpp.cpp
- * @brief Solution to Lesson 01 Challenge: Second Node in C++
- * @author Rahul Ramasamy
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
+
+// Copyright 2026 Rahul Ramasamy
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
 
 #include <chrono>
 #include <memory>
@@ -148,52 +179,143 @@ source ~/ros2_basics_ws/install/setup.bash
 
 ### Terminal 1: Run Primary Node
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_nodes hello_node
 ```
+*What this runs:* Starts the primary Python node (`/hello_node`) so we have a baseline node already running on the graph.
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [hello_node]: Hello Rahul! Welcome to ROS 2 Robotics Learning Lab.
+[INFO] [<timestamp>] [hello_node]: Heartbeat interval set to 1.0 second(s).
+[INFO] [<timestamp>] [hello_node]: Heartbeat #1 - ROS 2 is running smoothly.
+```
+*What the output means:* `hello_node` is alive and printing a heartbeat once per second while we launch the challenge nodes in other terminals.
 
 ### Terminal 2 — Option A: Run Python Solution via `ros2 run`
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_nodes second_node
 ```
+*What this runs:* Starts the Python solution node (`sensor_monitor_node`), which checks status twice per second (2.0 Hz) under its own unique node name.
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [sensor_monitor_node]: Initialized sensor_monitor_node with update rate 2.0 Hz
+[INFO] [<timestamp>] [sensor_monitor_node]: [sensor_monitor_node] Sensor check cycle #1 - Status: HEALTHY
+[INFO] [<timestamp>] [sensor_monitor_node]: [sensor_monitor_node] Sensor check cycle #2 - Status: HEALTHY
+```
+*What the output means:* Because its name is `[sensor_monitor_node]` instead of `[hello_node]`, it runs smoothly alongside Terminal 1 without any name clash and logs twice every second.
 
 ### Terminal 2 — Option B: Run Python Solution via Direct Script Execution
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 python3 ~/ros2_basics_ws/src/ros2_learning_nodes/solutions/second_node.py
 ```
+*What this runs:* Runs the exact same Python solution file directly with `python3` instead of `ros2 run` (useful for quick testing without picking a `ros2 run` alias).
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [sensor_monitor_node]: Initialized sensor_monitor_node with update rate 2.0 Hz
+[INFO] [<timestamp>] [sensor_monitor_node]: [sensor_monitor_node] Sensor check cycle #1 - Status: HEALTHY
+[INFO] [<timestamp>] [sensor_monitor_node]: [sensor_monitor_node] Sensor check cycle #2 - Status: HEALTHY
+```
+*What the output means:* It produces the identical `[sensor_monitor_node]` logs at 2.0 Hz—only pick one of Options A, B, or C in Terminal 2 so they don't collide with each other.
 
 ### Terminal 2 — Option C: Run Python Solution via `_py` Alias
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_nodes second_node_py
 ```
+*What this runs:* Runs the Python solution node using the `_py` alias name so it is easy to distinguish from the C++ executable.
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [sensor_monitor_node]: Initialized sensor_monitor_node with update rate 2.0 Hz
+[INFO] [<timestamp>] [sensor_monitor_node]: [sensor_monitor_node] Sensor check cycle #1 - Status: HEALTHY
+[INFO] [<timestamp>] [sensor_monitor_node]: [sensor_monitor_node] Sensor check cycle #2 - Status: HEALTHY
+```
+*What the output means:* Launches the same Python `sensor_monitor_node` as Option A and logs `HEALTHY` every 0.5 seconds.
 
 ### Terminal 3: Run C++ Solution Node
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_nodes second_node_cpp
 ```
+*What this runs:* Starts the C++ version of the challenge node (`sensor_monitor_node_cpp`), which also runs at 2.0 Hz (every 500 ms).
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [sensor_monitor_node_cpp]: Initialized sensor_monitor_node_cpp at 2.0 Hz
+[INFO] [<timestamp>] [sensor_monitor_node_cpp]: [sensor_monitor_node_cpp] Sensor check cycle #1 - Status: HEALTHY
+[INFO] [<timestamp>] [sensor_monitor_node_cpp]: [sensor_monitor_node_cpp] Sensor check cycle #2 - Status: HEALTHY
+```
+*What the output means:* Its node name `[sensor_monitor_node_cpp]` is distinct from both `/hello_node` and `/sensor_monitor_node`, so all three nodes can run at the same time.
 
 ### Terminal 4: Inspect Active Graph
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 node list
 ```
+*What this checks:* Asks ROS 2 to list every active node running across Terminals 1, 2, and 3.
 
-**Expected Node List:**
+*Expected Output:*
 ```text
 /hello_node
 /sensor_monitor_node
+/sensor_monitor_node_cpp
 ```
-Both nodes run simultaneously and independently without graph collisions.
+*What the output means:* All three nodes appear with unique names, confirming they run simultaneously and independently without graph collisions.
+
+---
+
+### Solution 2: Concurrent Graph Introspection & CLI Node Remapping
+
+Running two nodes with the exact same name causes duplicate-node collisions on the DDS graph. Remap the second instance via `--ros-args -r __node:=...`:
+
+#### Terminal 1: Run default `hello_node`
+```bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 run ros2_learning_nodes hello_node
+```
+*What this runs:* Starts the first copy of `hello_node` using its default name `/hello_node`.
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [hello_node]: Hello Rahul! Welcome to ROS 2 Robotics Learning Lab.
+[INFO] [<timestamp>] [hello_node]: Heartbeat interval set to 1.0 second(s).
+[INFO] [<timestamp>] [hello_node]: Heartbeat #1 - ROS 2 is running smoothly.
+```
+*What the output means:* The first terminal owns the name `[hello_node]` and logs its heartbeat once per second.
+
+#### Terminal 2: Run second instance remapped to a unique node name
+```bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 run ros2_learning_nodes hello_node --ros-args -r __node:=hello_node_instance_2
+```
+*What this runs:* Starts a second copy of the exact same `hello_node` program, but uses `-r __node:=hello_node_instance_2` to rename it on the fly.
+
+*Expected Output:*
+```text
+[INFO] [<timestamp>] [hello_node_instance_2]: Hello Rahul! Welcome to ROS 2 Robotics Learning Lab.
+[INFO] [<timestamp>] [hello_node_instance_2]: Heartbeat interval set to 1.0 second(s).
+[INFO] [<timestamp>] [hello_node_instance_2]: Heartbeat #1 - ROS 2 is running smoothly.
+```
+*What the output means:* Notice the brackets now say `[hello_node_instance_2]` instead of `[hello_node]`—we changed the node's identity from the command line without editing any code!
+
+#### Terminal 3: Verify both distinct nodes exist on the graph
+```bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 node list
+```
+*What this checks:* Lists all active nodes on the ROS 2 network to confirm both instances are visible side by side.
+
+*Expected Output:*
+```text
+/hello_node
+/hello_node_instance_2
+```
+*What the output means:* ROS 2 sees two separate nodes (`/hello_node` and `/hello_node_instance_2`) instead of a duplicate-name conflict.
 
 ---
 

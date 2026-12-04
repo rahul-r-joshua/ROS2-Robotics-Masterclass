@@ -2,6 +2,11 @@
 """
 Lesson 03: Robot Mode Client
 Sends commands (START, STOP, PAUSE, RESUME, RESET) to the RobotModeServer.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import sys

@@ -1,6 +1,9 @@
 /**
  * Lesson 01: Hello Node (C++ Implementation)
  * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  *
  * Demonstrates fundamental rclcpp node creation, periodic timers (heartbeats),
  * and clean context shutdown.

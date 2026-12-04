@@ -2,11 +2,14 @@
 """
 Launch file to visualize the SimpleBot URDF model and TF tree.
 Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 
 Starts:
 1. robot_state_publisher (broadcasts TF transforms from URDF)
 2. joint_state_publisher (publishes default wheel joint angles)
-3. static_transform_publisher (connects world to robot_base)
+3. static_transform_publisher (connects world to base_footprint)
 4. rviz2 (optional 3D visualizer, toggled via use_rviz argument)
 """
 
@@ -60,14 +63,14 @@ def generate_launch_description():
         parameters=[{'robot_description': robot_description}]
     )
 
-    # 3. Static Transform Publisher: connects world -> robot_base
+    # 3. Static Transform Publisher: connects world -> base_footprint
     static_world_to_base_node = Node(
         package='tf2_ros',
         executable='static_transform_publisher',
         name='static_world_broadcaster',
         arguments=['--x', '0', '--y', '0', '--z', '0',
                    '--yaw', '0', '--pitch', '0', '--roll', '0',
-                   '--frame-id', 'world', '--child-frame-id', 'robot_base'],
+                   '--frame-id', 'world', '--child-frame-id', 'base_footprint'],
         output='screen'
     )
 

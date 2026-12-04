@@ -1,3 +1,10 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #include "ros2_learning_actions/cancel_client.hpp"
 
 using namespace std::chrono_literals;
@@ -6,9 +13,15 @@ namespace ros2_learning_actions
 {
 
 CancelActionClient::CancelActionClient(float target_dist, float cancel_at)
-: Node("cancel_action_client"), target_dist_(target_dist), cancel_at_(cancel_at), cancel_sent_(false)
+: Node("cancel_action_client"),
+  target_dist_(target_dist),
+  cancel_at_(cancel_at),
+  cancel_requested_(false),
+  cancel_sent_(false)
 {
   client_ptr_ = rclcpp_action::create_client<MoveDistance>(this, "move_distance");
+  cancel_timer_ = this->create_wall_timer(
+    20ms, std::bind(&CancelActionClient::dispatch_cancel, this));
 }
 
 void CancelActionClient::start()
@@ -41,7 +54,10 @@ void CancelActionClient::goal_response_callback(const GoalHandleMoveDistance::Sh
     RCLCPP_ERROR(this->get_logger(), "Goal rejected by server.");
     rclcpp::shutdown();
   } else {
-    goal_handle_ = goal_handle;
+    {
+      std::lock_guard<std::mutex> lock(goal_mutex_);
+      goal_handle_ = goal_handle;
+    }
     RCLCPP_INFO(this->get_logger(), "Goal accepted. Tracking feedback for cancellation threshold...");
     client_ptr_->async_get_result(
       goal_handle,
@@ -56,19 +72,38 @@ void CancelActionClient::feedback_callback(
   (void)goal_handle;
   RCLCPP_INFO(this->get_logger(), "Progress: %.2f m", feedback->current_distance);
 
-  if (feedback->current_distance >= cancel_at_ && !cancel_sent_) {
-    cancel_sent_ = true;
-    RCLCPP_WARN(this->get_logger(), "Threshold %.2f m reached! Sending CANCEL request...", cancel_at_);
-    if (goal_handle_) {
-      client_ptr_->async_cancel_goal(goal_handle_, [this](auto response) {
-        if (response && response->goals_canceling.size() > 0) {
-          RCLCPP_INFO(this->get_logger(), "Cancellation request accepted by server!");
-        } else {
-          RCLCPP_WARN(this->get_logger(), "Cancellation request was not accepted.");
-        }
-      });
-    }
+  if (feedback->current_distance >= cancel_at_ && !cancel_requested_.exchange(true)) {
+    RCLCPP_WARN(this->get_logger(), "Threshold %.2f m reached! Scheduling CANCEL request...", cancel_at_);
   }
+}
+
+void CancelActionClient::dispatch_cancel()
+{
+  if (!cancel_requested_.load() || cancel_sent_.load()) {
+    return;
+  }
+
+  GoalHandleMoveDistance::SharedPtr handle;
+  {
+    std::lock_guard<std::mutex> lock(goal_mutex_);
+    handle = goal_handle_;
+  }
+  if (!handle || cancel_sent_.exchange(true)) {
+    return;
+  }
+
+  if (cancel_timer_) {
+    cancel_timer_->cancel();
+  }
+
+  // Called outside feedback_callback because rclcpp_action holds goal_handles_mutex_ during feedback dispatch.
+  client_ptr_->async_cancel_goal(handle, [this](auto response) {
+    if (response && !response->goals_canceling.empty()) {
+      RCLCPP_INFO(this->get_logger(), "Cancellation request accepted by server!");
+    } else {
+      RCLCPP_WARN(this->get_logger(), "Cancellation request was not accepted.");
+    }
+  });
 }
 
 void CancelActionClient::result_callback(const GoalHandleMoveDistance::WrappedResult & result)

@@ -1,66 +1,181 @@
 <?xml version="1.0"?>
 <!--
-  SimpleBot: Simple Educational Differential-Drive Robot Model for TF2 & URDF Learning
+  SimpleBot: Two-Wheel Differential-Drive Robot Model for TF2 & URDF Learning
   Author: Rahul Ramasamy
+  Email: rahul.r.joshua123@gmail.com
+  GitHub: https://github.com/rahul-r-joshua
+  Portfolio: https://rahul-r-joshua.github.io/portfolio/
   Curriculum: ROS 2 Robotics Learning Lab - Level 1: ROS 2 Fundamentals
-  
-  TF Tree Structure:
+
+  TF Tree Structure (ground plane at z = 0.0):
   world
-    └── robot_base
-          ├── left_wheel
-          ├── right_wheel
-          ├── sensor_link
-          └── camera_link
+    └── base_footprint          (2D ground projection frame at z = 0.0)
+          └── robot_base        (wheel-axle center frame at z = +0.08 above floor)
+                ├── left_wheel          (drive wheel at x = 0.0, y = +0.166, z = 0.0)
+                ├── right_wheel         (drive wheel at x = 0.0, y = -0.166, z = 0.0)
+                ├── front_caster_wheel  (front caster at x = +0.16, z = -0.055)
+                ├── rear_caster_wheel   (rear caster at x = -0.16, z = -0.055)
+                ├── laser_sensor        (center 360-deg LiDAR turret at x = 0.0, z = +0.08)
+                ├── imu_link            (front-deck IMU module at x = +0.115, z = +0.08)
+                └── camera_link         (upper-front stereo camera at x = +0.222, z = +0.062)
 -->
 <robot name="simplebot">
 
-  <!-- Materials for RViz visualization -->
+  <!-- Materials for RViz visualization (primary link color placed as visual[0] for RViz2 compatibility) -->
   <material name="chassis_blue">
-    <color rgba="0.1 0.3 0.8 1.0"/>
+    <color rgba="0.12 0.42 0.92 1.0"/>
+  </material>
+
+  <material name="deck_slate">
+    <color rgba="0.26 0.29 0.35 1.0"/>
   </material>
 
   <material name="wheel_black">
-    <color rgba="0.1 0.1 0.1 1.0"/>
+    <color rgba="0.10 0.11 0.13 1.0"/>
+  </material>
+
+  <material name="hub_silver">
+    <color rgba="0.80 0.83 0.88 1.0"/>
+  </material>
+
+  <material name="accent_cyan">
+    <color rgba="0.00 0.85 1.00 1.0"/>
   </material>
 
   <material name="sensor_red">
-    <color rgba="0.9 0.1 0.1 1.0"/>
+    <color rgba="0.90 0.16 0.16 1.0"/>
   </material>
 
   <material name="camera_grey">
-    <color rgba="0.3 0.3 0.3 1.0"/>
+    <color rgba="0.68 0.72 0.78 1.0"/>
   </material>
 
-  <!-- Base Link / Chassis -->
+  <material name="imu_green">
+    <color rgba="0.12 0.70 0.42 1.0"/>
+  </material>
+
+  <!-- Ground Footprint Reference Frame (2D floor projection at z = 0.0) -->
+  <link name="base_footprint"/>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="robot_base"/>
+    <origin xyz="0.0 0.0 0.08" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Base Link / Symmetric Differential-Drive Chassis (axle center z = 0.08 above base_footprint, top deck z = 0.16 above floor) -->
   <link name="robot_base">
+    <!-- Main cobalt-blue chassis body (primary visual) -->
     <visual>
-      <origin xyz="0 0 0.075" rpy="0 0 0"/>
+      <origin xyz="0.0 0.0 0.032" rpy="0 0 0"/>
       <geometry>
-        <box size="0.40 0.30 0.15"/>
+        <box size="0.42 0.28 0.076"/>
       </geometry>
       <material name="chassis_blue"/>
     </visual>
-    <collision>
-      <origin xyz="0 0 0.075" rpy="0 0 0"/>
+    <!-- Lower gunmetal belly pan -->
+    <visual>
+      <origin xyz="0.0 0.0 -0.018" rpy="0 0 0"/>
       <geometry>
-        <box size="0.40 0.30 0.15"/>
+        <box size="0.40 0.26 0.024"/>
+      </geometry>
+      <material name="deck_slate"/>
+    </visual>
+    <!-- Top sensor mounting plate (top surface at z = +0.08 above robot_base = 0.16 above floor) -->
+    <visual>
+      <origin xyz="0.0 0.0 0.075" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.40 0.26 0.010"/>
+      </geometry>
+      <material name="deck_slate"/>
+    </visual>
+    <!-- Left & right wheel drive axle shafts -->
+    <visual>
+      <origin xyz="0.0 0.145 0.0" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <cylinder radius="0.012" length="0.024"/>
+      </geometry>
+      <material name="hub_silver"/>
+    </visual>
+    <visual>
+      <origin xyz="0.0 -0.145 0.0" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <cylinder radius="0.012" length="0.024"/>
+      </geometry>
+      <material name="hub_silver"/>
+    </visual>
+    <!-- Front bumper trim & dual cyan LED headlights (+X front) -->
+    <visual>
+      <origin xyz="0.212 0.0 0.020" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.008 0.12 0.014"/>
+      </geometry>
+      <material name="hub_silver"/>
+    </visual>
+    <visual>
+      <origin xyz="0.212 0.095 0.020" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.008 0.036 0.012"/>
+      </geometry>
+      <material name="accent_cyan"/>
+    </visual>
+    <visual>
+      <origin xyz="0.212 -0.095 0.020" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.008 0.036 0.012"/>
+      </geometry>
+      <material name="accent_cyan"/>
+    </visual>
+    <!-- Rear taillight housing & red status strip (-X rear) -->
+    <visual>
+      <origin xyz="-0.212 0.0 0.032" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.006 0.16 0.020"/>
+      </geometry>
+      <material name="deck_slate"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.215 0.0 0.032" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.004 0.12 0.008"/>
+      </geometry>
+      <material name="sensor_red"/>
+    </visual>
+    <collision>
+      <origin xyz="0.0 0.0 0.025" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.42 0.28 0.11"/>
       </geometry>
     </collision>
   </link>
 
-  <!-- Left Wheel -->
+  <!-- Left Drive Wheel (axle z = 0.0 relative to robot_base, bottom touches floor z = 0.0) -->
   <link name="left_wheel">
     <visual>
       <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
       <geometry>
-        <cylinder radius="0.08" length="0.04"/>
+        <cylinder radius="0.080" length="0.042"/>
       </geometry>
       <material name="wheel_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <cylinder radius="0.048" length="0.044"/>
+      </geometry>
+      <material name="hub_silver"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <cylinder radius="0.018" length="0.047"/>
+      </geometry>
+      <material name="deck_slate"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
       <geometry>
-        <cylinder radius="0.08" length="0.04"/>
+        <cylinder radius="0.080" length="0.042"/>
       </geometry>
     </collision>
   </link>
@@ -68,23 +183,37 @@
   <joint name="left_wheel_joint" type="continuous">
     <parent link="robot_base"/>
     <child link="left_wheel"/>
-    <origin xyz="0.0 0.17 0.04" rpy="0 0 0"/>
+    <origin xyz="0.0 0.166 0.0" rpy="0 0 0"/>
     <axis xyz="0 1 0"/>
   </joint>
 
-  <!-- Right Wheel -->
+  <!-- Right Drive Wheel (axle z = 0.0 relative to robot_base, bottom touches floor z = 0.0) -->
   <link name="right_wheel">
     <visual>
       <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
       <geometry>
-        <cylinder radius="0.08" length="0.04"/>
+        <cylinder radius="0.080" length="0.042"/>
       </geometry>
       <material name="wheel_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <cylinder radius="0.048" length="0.044"/>
+      </geometry>
+      <material name="hub_silver"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
+      <geometry>
+        <cylinder radius="0.018" length="0.047"/>
+      </geometry>
+      <material name="deck_slate"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="1.57079632679 0 0"/>
       <geometry>
-        <cylinder radius="0.08" length="0.04"/>
+        <cylinder radius="0.080" length="0.042"/>
       </geometry>
     </collision>
   </link>
@@ -92,23 +221,97 @@
   <joint name="right_wheel_joint" type="continuous">
     <parent link="robot_base"/>
     <child link="right_wheel"/>
-    <origin xyz="0.0 -0.17 0.04" rpy="0 0 0"/>
+    <origin xyz="0.0 -0.166 0.0" rpy="0 0 0"/>
     <axis xyz="0 1 0"/>
   </joint>
 
-  <!-- Front Laser / Distance Sensor -->
+  <!-- Front Support Caster Wheel (visual[0] uses hub_silver, bottom touches floor z = 0.0) -->
+  <link name="front_caster_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.025"/>
+      </geometry>
+      <material name="hub_silver"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.020" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.020" length="0.016"/>
+      </geometry>
+      <material name="deck_slate"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.025"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="front_caster_joint" type="fixed">
+    <parent link="robot_base"/>
+    <child link="front_caster_wheel"/>
+    <origin xyz="0.16 0.0 -0.055" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Rear Support Caster Wheel (visual[0] uses hub_silver, bottom touches floor z = 0.0) -->
+  <link name="rear_caster_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.025"/>
+      </geometry>
+      <material name="hub_silver"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.020" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.020" length="0.016"/>
+      </geometry>
+      <material name="deck_slate"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.025"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="rear_caster_joint" type="fixed">
+    <parent link="robot_base"/>
+    <child link="rear_caster_wheel"/>
+    <origin xyz="-0.16 0.0 -0.055" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Center 360-deg 2D LiDAR Turret (visual[0] uses sensor_red, center x = 0.0, top deck z = +0.08) -->
   <link name="laser_sensor">
     <visual>
-      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+      <origin xyz="0 0 0.034" rpy="0 0 0"/>
       <geometry>
-        <cylinder radius="0.05" length="0.08"/>
+        <cylinder radius="0.045" length="0.032"/>
       </geometry>
       <material name="sensor_red"/>
     </visual>
-    <collision>
-      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+    <visual>
+      <origin xyz="0 0 0.009" rpy="0 0 0"/>
       <geometry>
-        <cylinder radius="0.05" length="0.08"/>
+        <cylinder radius="0.056" length="0.018"/>
+      </geometry>
+      <material name="deck_slate"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.0535" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.047" length="0.007"/>
+      </geometry>
+      <material name="deck_slate"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0285" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.056" length="0.057"/>
       </geometry>
     </collision>
   </link>
@@ -116,22 +319,97 @@
   <joint name="sensor_joint" type="fixed">
     <parent link="robot_base"/>
     <child link="laser_sensor"/>
-    <origin xyz="0.15 0.0 0.15" rpy="0 0 0"/>
+    <origin xyz="0.0 0.0 0.08" rpy="0 0 0"/>
   </joint>
 
-  <!-- Forward Optical / Camera Frame -->
+  <!-- Front-Deck IMU Module (PCB + QFN IC + pin header at x = +0.115, top deck z = +0.08) -->
+  <link name="imu_link">
+    <visual>
+      <origin xyz="0 0 0.0035" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.046 0.038 0.007"/>
+      </geometry>
+      <material name="imu_green"/>
+    </visual>
+    <visual>
+      <origin xyz="0.003 0 0.0095" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.016 0.016 0.005"/>
+      </geometry>
+      <material name="wheel_black"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.016 0 0.009" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.005 0.028 0.004"/>
+      </geometry>
+      <material name="hub_silver"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.006" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.046 0.038 0.012"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="robot_base"/>
+    <child link="imu_link"/>
+    <origin xyz="0.115 0.0 0.08" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Front Stereo RGB-D Camera Bar (upper-front brow at x = +0.222, z = +0.062 above axle = 0.142 above floor) -->
   <link name="camera_link">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <box size="0.04 0.08 0.04"/>
+        <box size="0.032 0.108 0.028"/>
       </geometry>
       <material name="camera_grey"/>
+    </visual>
+    <!-- Dark front optical visor faceplate -->
+    <visual>
+      <origin xyz="0.016 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.004 0.096 0.018"/>
+      </geometry>
+      <material name="deck_slate"/>
+    </visual>
+    <!-- Left, Center, Right optical lenses (+X forward) -->
+    <visual>
+      <origin xyz="0.018 0.030 0" rpy="0 1.57079632679 0"/>
+      <geometry>
+        <cylinder radius="0.006" length="0.005"/>
+      </geometry>
+      <material name="wheel_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0.018 0.0 0" rpy="0 1.57079632679 0"/>
+      <geometry>
+        <cylinder radius="0.006" length="0.005"/>
+      </geometry>
+      <material name="wheel_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0.018 -0.030 0" rpy="0 1.57079632679 0"/>
+      <geometry>
+        <cylinder radius="0.006" length="0.005"/>
+      </geometry>
+      <material name="wheel_black"/>
+    </visual>
+    <!-- Front camera status LED -->
+    <visual>
+      <origin xyz="0.0185 0.042 0.005" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.002 0.006 0.003"/>
+      </geometry>
+      <material name="accent_cyan"/>
     </visual>
     <collision>
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <geometry>
-        <box size="0.04 0.08 0.04"/>
+        <box size="0.036 0.108 0.028"/>
       </geometry>
     </collision>
   </link>
@@ -139,7 +417,7 @@
   <joint name="camera_joint" type="fixed">
     <parent link="robot_base"/>
     <child link="camera_link"/>
-    <origin xyz="0.20 0.0 0.08" rpy="0 0 0"/>
+    <origin xyz="0.222 0.0 0.062" rpy="0 0 0"/>
   </joint>
 
 </robot>

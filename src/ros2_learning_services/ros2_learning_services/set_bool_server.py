@@ -2,6 +2,9 @@
 """
 Lesson 03: Standard SetBool Service Server
 Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 
 Demonstrates direct request/response communication using the standard
 example_interfaces/srv/SetBool interface on service '/robot/set_run_mode'.

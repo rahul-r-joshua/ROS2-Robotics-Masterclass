@@ -3,6 +3,11 @@
 Lesson 07: Sensor Coordinate Listener
 Listens to the TF2 tree and transforms a point measured in 'laser_sensor' coordinates
 into 'robot_base' coordinates and 'world' coordinates.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy

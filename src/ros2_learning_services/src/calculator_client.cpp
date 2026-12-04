@@ -1,3 +1,10 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #include <chrono>
 #include <cstdlib>
 #include "ros2_learning_services/calculator_client.hpp"
@@ -51,15 +58,18 @@ int main(int argc, char ** argv)
 
   int64_t a = 20;
   int64_t b = 22;
-  if (argc >= 3) {
-    a = std::atoll(argv[1]);
-    b = std::atoll(argv[2]);
+  auto non_ros_args = rclcpp::remove_ros_arguments(argc, argv);
+  if (non_ros_args.size() >= 2) {
+    a = std::atoll(non_ros_args[1].c_str());
+  }
+  if (non_ros_args.size() >= 3) {
+    b = std::atoll(non_ros_args[2].c_str());
   }
 
   auto client_node = std::make_shared<ros2_learning_services::CalculatorClient>();
   int64_t sum = 0;
-  client_node->call_service(a, b, sum);
+  bool ok = client_node->call_service(a, b, sum);
 
   rclcpp::shutdown();
-  return 0;
+  return ok ? 0 : 1;
 }

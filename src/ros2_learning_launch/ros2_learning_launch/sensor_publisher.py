@@ -2,6 +2,11 @@
 """
 Lesson 06: Sensor Publisher Node
 Publishes raw distance sensor data on 'sensor/raw_data'.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import random
@@ -17,7 +22,10 @@ class SensorPublisher(Node):
         self.declare_parameter('publish_rate', 2.0)
         self.declare_parameter('sensor_name', 'sonar_range')
 
-        rate = self.get_parameter('publish_rate').value
+        rate = float(self.get_parameter('publish_rate').value)
+        if rate <= 0.0:
+            self.get_logger().warn(f"Invalid publish_rate ({rate}); falling back to 2.0 Hz.")
+            rate = 2.0
         self.sensor_name = self.get_parameter('sensor_name').value
 
         self.publisher_ = self.create_publisher(Float32, 'sensor/raw_data', 10)

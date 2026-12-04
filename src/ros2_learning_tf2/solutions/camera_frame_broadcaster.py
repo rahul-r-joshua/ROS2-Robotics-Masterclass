@@ -4,6 +4,11 @@ Solution to Lesson 07 Challenge:
 Camera Frame Broadcaster.
 Adds 'camera_link' as a child frame of 'robot_base' positioned at:
 x=0.10m, y=0.0m, z=0.45m with a slight downward pitch.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import math

@@ -5,6 +5,9 @@ Action Client with Preemptive Cancellation (Python).
 Sends a goal, monitors feedback, and cancels at specified threshold.
 
 Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import sys
@@ -12,6 +15,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
 from rclpy.executors import ExternalShutdownException
+from rclpy.utilities import remove_ros_args
 from ros2_learning_interfaces.action import MoveDistance
 
 
@@ -23,10 +27,14 @@ class CancelActionClient(Node):
         self.cancel_at = cancel_at
         self._goal_handle = None
         self._cancel_sent = False
+        self.is_done = False
 
     def start(self):
         self.get_logger().info("Waiting for action server 'move_distance'...")
-        self._action_client.wait_for_server()
+        if not self._action_client.wait_for_server(timeout_sec=5.0):
+            self.get_logger().error("Action server not available!")
+            self.is_done = True
+            return
 
         goal_msg = MoveDistance.Goal()
         goal_msg.target_distance = self.target_dist
@@ -43,6 +51,7 @@ class CancelActionClient(Node):
         self._goal_handle = future.result()
         if not self._goal_handle.accepted:
             self.get_logger().error("Goal rejected by server.")
+            self.is_done = True
             return
 
         self.get_logger().info("Goal accepted. Tracking feedback for cancellation threshold...")
@@ -53,7 +62,11 @@ class CancelActionClient(Node):
         feedback = feedback_msg.feedback
         self.get_logger().info(f"Progress: {feedback.current_distance:.2f} m")
 
-        if feedback.current_distance >= self.cancel_at and not self._cancel_sent:
+        if (
+            self._goal_handle is not None
+            and feedback.current_distance >= self.cancel_at
+            and not self._cancel_sent
+        ):
             self._cancel_sent = True
             self.get_logger().warn(f"Threshold {self.cancel_at} m reached! Sending CANCEL request...")
             cancel_future = self._goal_handle.cancel_goal_async()
@@ -70,17 +83,19 @@ class CancelActionClient(Node):
         res = future.result().result
         status = future.result().status
         self.get_logger().info(f"Action Completed. Final status: {status}, Message: '{res.message}'")
-        rclpy.shutdown()
+        self.is_done = True
 
 
 def main(args=None):
     rclpy.init(args=args)
-    target = float(sys.argv[1]) if len(sys.argv) > 1 else 10.0
-    cancel_at = float(sys.argv[2]) if len(sys.argv) > 2 else 4.0
+    cli_args = remove_ros_args(sys.argv)
+    target = float(cli_args[1]) if len(cli_args) > 1 else 10.0
+    cancel_at = float(cli_args[2]) if len(cli_args) > 2 else 4.0
     client = CancelActionClient(target_dist=target, cancel_at=cancel_at)
     client.start()
     try:
-        rclpy.spin(client)
+        while rclpy.ok() and not client.is_done:
+            rclpy.spin_once(client, timeout_sec=0.1)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:

@@ -2,6 +2,11 @@
 """
 Lesson 06: System Monitor Node
 Monitors 'sensor/filtered_data' and raises alerts if objects approach within 1.5 meters.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy

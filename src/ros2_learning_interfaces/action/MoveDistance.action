@@ -1,3 +1,7 @@
+# Author: Rahul Ramasamy
+# Email: rahul.r.joshua123@gmail.com
+# GitHub: https://github.com/rahul-r-joshua
+# Portfolio: https://rahul-r-joshua.github.io/portfolio/
 # Goal: Target distance to move (meters) and speed (m/s)
 float32 target_distance
 float32 speed

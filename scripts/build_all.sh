@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Build all packages in ros2_basics_ws
+# Author: Rahul Ramasamy
+# Email: rahul.r.joshua123@gmail.com
+# GitHub: https://github.com/rahul-r-joshua
+# Portfolio: https://rahul-r-joshua.github.io/portfolio/
 # ==============================================================================
 set -e
 

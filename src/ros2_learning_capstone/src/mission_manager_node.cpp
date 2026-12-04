@@ -5,6 +5,9 @@
  * Monitors /robot/status and coordinates /robot/set_mode and /robot/delivery_task.
  *
  * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
 
 #include "ros2_learning_capstone/mission_manager_node.hpp"
@@ -45,22 +48,31 @@ MissionManagerNode::MissionManagerNode(const rclcpp::NodeOptions & options)
   }
 }
 
-void MissionManagerNode::status_callback(const ros2_learning_interfaces::msg::RobotStatus::SharedPtr /*msg*/)
+MissionManagerNode::~MissionManagerNode()
 {
-  status_received_ = true;
+  if (mission_thread_.joinable()) {
+    mission_thread_.join();
+  }
+}
+
+void MissionManagerNode::status_callback(const ros2_learning_interfaces::msg::RobotStatus::SharedPtr msg)
+{
+  {
+    std::lock_guard<std::mutex> lock(status_mutex_);
+    last_estop_ = msg->emergency_stop;
+    last_mode_ = msg->mode;
+  }
+  status_received_.store(true);
 }
 
 void MissionManagerNode::check_start_mission()
 {
-  if (mission_started_ || !status_received_) {
+  if (!status_received_.load() || mission_started_.exchange(true)) {
     return;
   }
-  mission_started_ = true;
   timer_->cancel();
 
-  std::thread([this]() {
-    run_mission_sequence();
-  }).detach();
+  mission_thread_ = std::thread(&MissionManagerNode::run_mission_sequence, this);
 }
 
 bool MissionManagerNode::set_robot_mode(const std::string & mode)
@@ -79,6 +91,7 @@ bool MissionManagerNode::set_robot_mode(const std::string & mode)
 
 bool MissionManagerNode::execute_task_blocking(const std::string & task_name, float duration)
 {
+  last_task_aborted_by_estop_ = false;
   if (!action_client_->wait_for_action_server(5s)) {
     return false;
   }
@@ -95,6 +108,8 @@ bool MissionManagerNode::execute_task_blocking(const std::string & task_name, fl
 
   auto goal_handle = goal_future.get();
   if (!goal_handle) {
+    std::lock_guard<std::mutex> lock(status_mutex_);
+    last_task_aborted_by_estop_ = last_estop_;
     return false;
   }
 
@@ -104,8 +119,44 @@ bool MissionManagerNode::execute_task_blocking(const std::string & task_name, fl
   }
 
   auto wrapped_result = result_future.get();
-  return (wrapped_result.code == rclcpp_action::ResultCode::SUCCEEDED &&
-          wrapped_result.result->success);
+  bool ok = (wrapped_result.code == rclcpp_action::ResultCode::SUCCEEDED &&
+             wrapped_result.result && wrapped_result.result->success);
+  if (!ok && wrapped_result.result &&
+      wrapped_result.result->message.find("Emergency Stop") != std::string::npos)
+  {
+    last_task_aborted_by_estop_ = true;
+  }
+  return ok;
+}
+
+bool MissionManagerNode::wait_for_resume_if_estop()
+{
+  bool estop = false;
+  {
+    std::lock_guard<std::mutex> lock(status_mutex_);
+    estop = last_estop_;
+  }
+  if (!last_task_aborted_by_estop_ && !estop) {
+    return false;
+  }
+  RCLCPP_WARN(
+    this->get_logger(),
+    "[MISSION] Interrupted by Emergency Stop. Waiting for RESET + RESUME (mode=RUNNING)...");
+  while (rclcpp::ok()) {
+    bool cur_estop = true;
+    std::string cur_mode;
+    {
+      std::lock_guard<std::mutex> lock(status_mutex_);
+      cur_estop = last_estop_;
+      cur_mode = last_mode_;
+    }
+    if (!cur_estop && cur_mode == "RUNNING") {
+      RCLCPP_INFO(this->get_logger(), "[MISSION] Emergency Stop cleared and RUNNING received. Resuming mission...");
+      return true;
+    }
+    std::this_thread::sleep_for(250ms);
+  }
+  return false;
 }
 
 void MissionManagerNode::run_mission_sequence()
@@ -118,11 +169,18 @@ void MissionManagerNode::run_mission_sequence()
     return;
   }
 
-  // 2. Command robot: MOVE TO DELIVERY POINT
-  RCLCPP_INFO(this->get_logger(), "[MISSION] Dispatching movement to customer delivery point...");
-  bool success = execute_task_blocking("MOVE_TO_DELIVERY_POINT", 5.0f);
-  if (!success) {
-    RCLCPP_ERROR(this->get_logger(), "[MISSION] Delivery movement failed or was cancelled.");
+  // 2. Command robot: MOVE TO DELIVERY POINT (retrying if resumed after E-Stop)
+  while (rclcpp::ok()) {
+    RCLCPP_INFO(this->get_logger(), "[MISSION] Dispatching movement to customer delivery point...");
+    if (execute_task_blocking("MOVE_TO_DELIVERY_POINT", 5.0f)) {
+      break;
+    }
+    if (!wait_for_resume_if_estop()) {
+      RCLCPP_ERROR(this->get_logger(), "[MISSION] Delivery movement failed or was cancelled.");
+      return;
+    }
+  }
+  if (!rclcpp::ok()) {
     return;
   }
 
@@ -130,13 +188,23 @@ void MissionManagerNode::run_mission_sequence()
   set_robot_mode("DELIVERING");
   RCLCPP_INFO(this->get_logger(), "[MISSION] Delivery complete");
   std::this_thread::sleep_for(1s);
+  if (!rclcpp::ok()) {
+    return;
+  }
 
-  // 4. Command robot: RETURN TO BASE
+  // 4. Command robot: RETURN TO BASE (retrying if resumed after E-Stop)
   set_robot_mode("RUNNING");
-  RCLCPP_INFO(this->get_logger(), "[MISSION] Returning to base");
-  bool return_success = execute_task_blocking("RETURN_TO_BASE", 5.0f);
-  if (!return_success) {
-    RCLCPP_ERROR(this->get_logger(), "[MISSION] Return leg failed or was cancelled.");
+  while (rclcpp::ok()) {
+    RCLCPP_INFO(this->get_logger(), "[MISSION] Returning to base");
+    if (execute_task_blocking("RETURN_TO_BASE", 5.0f)) {
+      break;
+    }
+    if (!wait_for_resume_if_estop()) {
+      RCLCPP_ERROR(this->get_logger(), "[MISSION] Return leg failed or was cancelled.");
+      return;
+    }
+  }
+  if (!rclcpp::ok()) {
     return;
   }
 

@@ -2,6 +2,10 @@
 # ==============================================================================
 # Setup Environment for ROS 2 Robotics Learning Lab
 # Sets up ROS 2 Humble environment variables and checks required tooling.
+# Author: Rahul Ramasamy
+# Email: rahul.r.joshua123@gmail.com
+# GitHub: https://github.com/rahul-r-joshua
+# Portfolio: https://rahul-r-joshua.github.io/portfolio/
 # ==============================================================================
 
 # Detect ROS 2 installation
@@ -17,7 +21,11 @@ fi
 
 # Set safe local networking parameters to avoid multi-machine packet collisions in classrooms/labs
 export ROS_DOMAIN_ID=0
-export ROS_LOCALHOST_ONLY=1
+if [ -n "${CYCLONEDDS_URI:-}" ] && [ "${RMW_IMPLEMENTATION:-}" = "rmw_cyclonedds_cpp" ]; then
+    echo "[INFO] CYCLONEDDS_URI is set ($CYCLONEDDS_URI); keeping ROS_LOCALHOST_ONLY=${ROS_LOCALHOST_ONLY:-0} to avoid duplicate loopback selection."
+else
+    export ROS_LOCALHOST_ONLY=1
+fi
 export PYTHONUNBUFFERED=1
 
 echo "------------------------------------------------------------"

@@ -1,3 +1,10 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #include <chrono>
 #include <thread>
 #include "ros2_learning_actions/move_distance_action_server.hpp"
@@ -22,6 +29,7 @@ MoveDistanceActionServer::MoveDistanceActionServer()
 
 MoveDistanceActionServer::~MoveDistanceActionServer()
 {
+  std::lock_guard<std::mutex> lock(thread_mutex_);
   if (execution_thread_.joinable()) {
     execution_thread_.join();
   }
@@ -53,6 +61,7 @@ rclcpp_action::CancelResponse MoveDistanceActionServer::handle_cancel(
 
 void MoveDistanceActionServer::handle_accepted(const std::shared_ptr<GoalHandleMoveDistance> goal_handle)
 {
+  std::lock_guard<std::mutex> lock(thread_mutex_);
   if (execution_thread_.joinable()) {
     execution_thread_.join();
   }

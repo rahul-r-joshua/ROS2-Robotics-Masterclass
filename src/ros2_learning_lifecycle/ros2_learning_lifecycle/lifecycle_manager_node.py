@@ -7,10 +7,16 @@ via standard ROS 2 lifecycle services:
 - activate  (transition id: 3)
 - deactivate (transition id: 4)
 - cleanup   (transition id: 2)
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import time
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from lifecycle_msgs.srv import ChangeState, GetState
 from lifecycle_msgs.msg import Transition
@@ -28,6 +34,9 @@ class LifecycleManagerNode(Node):
     def wait_for_services(self, timeout: float = 5.0) -> bool:
         if not self.change_state_cli.wait_for_service(timeout_sec=timeout):
             self.get_logger().error(f"Service /{self.target}/change_state unavailable!")
+            return False
+        if not self.get_state_cli.wait_for_service(timeout_sec=timeout):
+            self.get_logger().error(f"Service /{self.target}/get_state unavailable!")
             return False
         return True
 
@@ -81,10 +90,15 @@ class LifecycleManagerNode(Node):
 def main(args=None):
     rclpy.init(args=args)
     manager = LifecycleManagerNode()
-    if manager.wait_for_services():
-        manager.run_managed_lifecycle_demo()
-    manager.destroy_node()
-    rclpy.shutdown()
+    try:
+        if manager.wait_for_services():
+            manager.run_managed_lifecycle_demo()
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        manager.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

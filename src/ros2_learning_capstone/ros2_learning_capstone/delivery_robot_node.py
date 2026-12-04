@@ -7,8 +7,14 @@ Simulates an autonomous delivery robot:
 - Topic Publisher: /robot/status (RobotStatus.msg @ 2 Hz)
 - Dynamic TF2 Broadcaster: 'world' -> '<robot_name>'
 - Dynamic parameters: robot_name, movement_speed, battery_drain_rate
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
+import threading
 import time
 import rclpy
 from rclpy.executors import MultiThreadedExecutor, ExternalShutdownException
@@ -33,10 +39,14 @@ class DeliveryRobotNode(Node):
         self.declare_parameter('battery_drain_rate', 0.2)
 
         self.robot_name = self.get_parameter('robot_name').value
-        self.movement_speed = self.get_parameter('movement_speed').value
-        self.battery_drain_rate = self.get_parameter('battery_drain_rate').value
+        self.movement_speed = float(self.get_parameter('movement_speed').value)
+        if self.movement_speed <= 0.0:
+            self.get_logger().warn(f"Invalid movement_speed ({self.movement_speed}); falling back to 1.0.")
+            self.movement_speed = 1.0
+        self.battery_drain_rate = float(self.get_parameter('battery_drain_rate').value)
 
-        # Robot internal state
+        # Robot internal state (synchronized across MultiThreadedExecutor callbacks)
+        self._state_lock = threading.Lock()
         self.current_mode = 'IDLE'
         self.battery = 100.0
         self.emergency_stop = False
@@ -75,15 +85,18 @@ class DeliveryRobotNode(Node):
 
         self.get_logger().info(f"[ROBOT] Delivery Robot '{self.robot_name}' online in mode [{self.current_mode}].")
 
-    def _publish_status(self):
-        if not self.emergency_stop and self.battery > 0.0:
-            self.battery = max(0.0, self.battery - (self.battery_drain_rate * 0.5))
+    def _publish_status(self, drain_battery: bool = True):
+        with self._state_lock:
+            if drain_battery and not self.emergency_stop and self.battery > 0.0:
+                self.battery = max(0.0, self.battery - (self.battery_drain_rate * 0.5))
 
-        msg = RobotStatus()
-        msg.robot_name = self.robot_name
-        msg.battery_percentage = round(self.battery, 1)
-        msg.mode = self.current_mode
-        msg.emergency_stop = self.emergency_stop
+            msg = RobotStatus()
+            msg.robot_name = self.robot_name
+            msg.battery_percentage = round(self.battery, 1)
+            msg.mode = self.current_mode
+            msg.emergency_stop = self.emergency_stop
+            x_val = round(self.current_x, 3)
+
         self.status_pub.publish(msg)
 
         # Broadcast TF2 transform 'world' -> robot frame
@@ -91,7 +104,7 @@ class DeliveryRobotNode(Node):
         t.header.stamp = self.get_clock().now().to_msg()
         t.header.frame_id = 'world'
         t.child_frame_id = self.robot_name
-        t.transform.translation.x = round(self.current_x, 3)
+        t.transform.translation.x = x_val
         t.transform.translation.y = 0.0
         t.transform.translation.z = 0.0
         t.transform.rotation.w = 1.0
@@ -99,42 +112,45 @@ class DeliveryRobotNode(Node):
 
     def _handle_mode_request(self, req, resp):
         mode = req.mode.upper().strip()
-        if mode == 'EMERGENCY_STOP':
-            self.emergency_stop = True
-            self.current_mode = 'EMERGENCY_STOP'
-            resp.success = True
-            resp.message = "EMERGENCY STOP TRIGGERED! All motion disabled."
-            self.get_logger().error(f"[ROBOT] {resp.message}")
-            return resp
+        publish_now = False
+        with self._state_lock:
+            if mode == 'EMERGENCY_STOP':
+                self.emergency_stop = True
+                self.current_mode = 'EMERGENCY_STOP'
+                resp.success = True
+                resp.message = "EMERGENCY STOP TRIGGERED! All motion disabled."
+                self.get_logger().error(f"[ROBOT] {resp.message}")
+                publish_now = True
+            elif mode == 'RESET':
+                self.emergency_stop = False
+                self.current_mode = 'IDLE'
+                resp.success = True
+                resp.message = "System reset to IDLE."
+                self.get_logger().info(f"[ROBOT] {resp.message}")
+                publish_now = True
+            elif self.emergency_stop:
+                resp.success = False
+                resp.message = "Cannot change mode while EMERGENCY STOP is engaged. Send RESET first."
+                self.get_logger().warn(f"[ROBOT] {resp.message}")
+            elif mode in ('IDLE', 'RUNNING', 'DELIVERING', 'RESUME'):
+                self.current_mode = 'RUNNING' if mode == 'RESUME' else mode
+                resp.success = True
+                resp.message = f"Mode set to [{self.current_mode}]."
+                self.get_logger().info(f"[ROBOT] {resp.message}")
+                publish_now = True
+            else:
+                resp.success = False
+                resp.message = f"Unsupported mode: {mode}"
+                self.get_logger().warn(f"[ROBOT] {resp.message}")
 
-        if mode == 'RESET':
-            self.emergency_stop = False
-            self.current_mode = 'IDLE'
-            resp.success = True
-            resp.message = "System reset to IDLE."
-            self.get_logger().info(f"[ROBOT] {resp.message}")
-            return resp
-
-        if self.emergency_stop:
-            resp.success = False
-            resp.message = "Cannot change mode while EMERGENCY STOP is engaged. Send RESET first."
-            self.get_logger().warn(f"[ROBOT] {resp.message}")
-            return resp
-
-        if mode in ('IDLE', 'RUNNING', 'DELIVERING', 'RESUME'):
-            self.current_mode = 'RUNNING' if mode == 'RESUME' else mode
-            resp.success = True
-            resp.message = f"Mode set to [{self.current_mode}]."
-            self.get_logger().info(f"[ROBOT] {resp.message}")
-        else:
-            resp.success = False
-            resp.message = f"Unsupported mode: {mode}"
-            self.get_logger().warn(f"[ROBOT] {resp.message}")
-
+        if publish_now:
+            self._publish_status(drain_battery=False)
         return resp
 
     def _goal_callback(self, goal_request):
-        if self.emergency_stop:
+        with self._state_lock:
+            estop = self.emergency_stop
+        if estop:
             self.get_logger().error("[ROBOT] Rejected goal: Emergency Stop is active!")
             return GoalResponse.REJECT
         if goal_request.duration <= 0.0:
@@ -147,12 +163,13 @@ class DeliveryRobotNode(Node):
 
     def _execute_task_callback(self, goal_handle):
         task_name = goal_handle.request.task_name
-        duration = goal_handle.request.duration
+        duration = goal_handle.request.duration / self.movement_speed
         feedback = ExecuteTask.Feedback()
         result = ExecuteTask.Result()
 
         direction = 1.0 if "DELIVERY" in task_name.upper() else -1.0
-        start_x = self.current_x
+        with self._state_lock:
+            start_x = self.current_x
         target_x = 5.0 if direction > 0 else 0.0
 
         if direction > 0:
@@ -163,15 +180,17 @@ class DeliveryRobotNode(Node):
         elapsed = 0.0
         step_dt = 0.25
 
-        while elapsed < duration:
+        while elapsed < duration and rclpy.ok():
             # Check for cancellation or emergency stop
+            with self._state_lock:
+                estop = self.emergency_stop
             if goal_handle.is_cancel_requested:
                 goal_handle.canceled()
                 result.success = False
                 result.message = "Mission task canceled by client."
                 self.get_logger().warn(f"[ROBOT] {result.message}")
                 return result
-            elif self.emergency_stop:
+            elif estop:
                 goal_handle.abort()
                 result.success = False
                 result.message = "Mission task aborted due to Emergency Stop."
@@ -181,7 +200,8 @@ class DeliveryRobotNode(Node):
             time.sleep(step_dt)
             elapsed = min(elapsed + step_dt, duration)
             progress_ratio = elapsed / duration
-            self.current_x = start_x + (target_x - start_x) * progress_ratio
+            with self._state_lock:
+                self.current_x = start_x + (target_x - start_x) * progress_ratio
 
             pct = round(progress_ratio * 100.0)
             feedback.progress = float(pct)
@@ -190,6 +210,21 @@ class DeliveryRobotNode(Node):
             # Log clean milestones (20%, 40%, 60%, 80%, 100%)
             if pct % 20 == 0 or pct == 100:
                 self.get_logger().info(f"[ROBOT] Progress: {pct}%")
+
+        with self._state_lock:
+            estop = self.emergency_stop
+        if goal_handle.is_cancel_requested:
+            goal_handle.canceled()
+            result.success = False
+            result.message = "Mission task canceled by client."
+            self.get_logger().warn(f"[ROBOT] {result.message}")
+            return result
+        if estop:
+            goal_handle.abort()
+            result.success = False
+            result.message = "Mission task aborted due to Emergency Stop."
+            self.get_logger().warn(f"[ROBOT] {result.message}")
+            return result
 
         goal_handle.succeed()
         result.success = True

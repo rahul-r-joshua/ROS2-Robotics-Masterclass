@@ -2,6 +2,11 @@
 """
 Lesson 06: Data Processor Node
 Filters 'sensor/raw_data' using a 5-point moving average and publishes to 'sensor/filtered_data'.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy

@@ -2,6 +2,9 @@
 """
 Comprehensive Live Verification Script for ROS 2 Robotics Learning Lab
 Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 Exercises all 10 lessons (both Python and C++ implementations) systematically
 and asserts real runtime behavior with robust process-group termination and node polling.
 """
@@ -12,8 +15,13 @@ import subprocess
 import sys
 import time
 
-WS = "/home/ajay/ros2_basics_ws"
-SETUP_CMD = f"source /opt/ros/humble/setup.bash && source {WS}/install/setup.bash && export ROS_DOMAIN_ID=0 && export ROS_LOCALHOST_ONLY=1"
+WS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Unset CYCLONEDDS_URI so ROS_LOCALHOST_ONLY=1 does not conflict with a preconfigured loopback interface.
+SETUP_CMD = (
+    f"unset CYCLONEDDS_URI && source /opt/ros/humble/setup.bash && "
+    f"source {WS}/install/setup.bash && export ROS_DOMAIN_ID=0 && export ROS_LOCALHOST_ONLY=1"
+)
+ACTIVE_PROCS = []
 
 def run_bash(cmd, timeout=15):
     full_cmd = f"{SETUP_CMD} && {cmd}"
@@ -28,15 +36,19 @@ def run_bash(cmd, timeout=15):
 
 def start_bg(cmd):
     full_cmd = f"{SETUP_CMD} && exec {cmd}"
-    return subprocess.Popen(
+    proc = subprocess.Popen(
         ["bash", "-c", full_cmd],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
         preexec_fn=os.setsid
     )
+    ACTIVE_PROCS.append(proc)
+    return proc
 
 def stop_bg(p):
+    if p in ACTIVE_PROCS:
+        ACTIVE_PROCS.remove(p)
     if p and p.poll() is None:
         try:
             os.killpg(os.getpgid(p.pid), signal.SIGINT)
@@ -50,6 +62,10 @@ def stop_bg(p):
                 pass
         p.wait()
     time.sleep(0.5)
+
+def cleanup_all_bg():
+    for p in list(ACTIVE_PROCS):
+        stop_bg(p)
 
 def wait_for_nodes(expected_nodes, max_wait=12.0, interval=1.0):
     start = time.time()
@@ -76,6 +92,7 @@ def check(step_name, success, extra=""):
     status = "[PASS]" if success else "[FAIL]"
     print(f"{status} {step_name} {extra}")
     if not success:
+        cleanup_all_bg()
         sys.exit(1)
 
 print("=" * 60)

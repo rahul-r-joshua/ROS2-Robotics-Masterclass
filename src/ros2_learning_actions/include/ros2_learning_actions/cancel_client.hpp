@@ -1,6 +1,15 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #pragma once
 
+#include <atomic>
 #include <memory>
+#include <mutex>
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_action/rclcpp_action.hpp"
 #include "ros2_learning_interfaces/action/move_distance.hpp"
@@ -22,13 +31,17 @@ private:
   void feedback_callback(
     GoalHandleMoveDistance::SharedPtr goal_handle,
     const std::shared_ptr<const MoveDistance::Feedback> feedback);
+  void dispatch_cancel();
   void result_callback(const GoalHandleMoveDistance::WrappedResult & result);
 
   float target_dist_;
   float cancel_at_;
-  bool cancel_sent_;
+  std::atomic<bool> cancel_requested_;
+  std::atomic<bool> cancel_sent_;
+  std::mutex goal_mutex_;
   GoalHandleMoveDistance::SharedPtr goal_handle_;
   rclcpp_action::Client<MoveDistance>::SharedPtr client_ptr_;
+  rclcpp::TimerBase::SharedPtr cancel_timer_;
 };
 
 }  // namespace ros2_learning_actions

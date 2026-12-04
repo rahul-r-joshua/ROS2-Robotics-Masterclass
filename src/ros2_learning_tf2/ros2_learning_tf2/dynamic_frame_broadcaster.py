@@ -3,6 +3,11 @@
 Lesson 07: Dynamic Frame Broadcaster
 Publishes a time-varying transform between 'world' and 'robot_base'
 simulating a robot driving forward in 2D space.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import math

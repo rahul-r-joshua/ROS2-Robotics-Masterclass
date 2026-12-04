@@ -2,6 +2,11 @@
 """
 Lesson 02: Simple Subscriber
 Listens to std_msgs/msg/String messages on topic '/chatter' and logs them.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy

@@ -1,7 +1,16 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #pragma once
 
 #include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_action/rclcpp_action.hpp"
@@ -21,10 +30,11 @@ public:
   using GoalHandleExecuteTask = rclcpp_action::ServerGoalHandle<ExecuteTask>;
 
   explicit DeliveryRobotNode(const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
-  virtual ~DeliveryRobotNode() = default;
+  ~DeliveryRobotNode() override;
 
 private:
   void publish_status();
+  void publish_status_snapshot(bool drain_battery);
   void handle_mode_request(
     const std::shared_ptr<ros2_learning_interfaces::srv::SetRobotMode::Request> req,
     std::shared_ptr<ros2_learning_interfaces::srv::SetRobotMode::Response> resp);
@@ -39,6 +49,10 @@ private:
   std::string robot_name_;
   double movement_speed_;
   double battery_drain_rate_;
+
+  std::mutex state_mutex_;
+  std::mutex thread_mutex_;
+  std::thread task_thread_;
 
   std::string current_mode_;
   double battery_;

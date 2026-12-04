@@ -1,3 +1,10 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #include "ros2_learning_parameters/strict_limits_node.hpp"
 
 using namespace std::chrono_literals;
@@ -44,27 +51,53 @@ rcl_interfaces::msg::SetParametersResult StrictLimitsRobotNode::validate_params(
   rcl_interfaces::msg::SetParametersResult result;
   result.successful = true;
 
+  bool next_e_stop = e_stop_;
+  double next_max_speed = max_speed_;
+  bool next_enabled = enabled_;
+  std::string next_robot_name = robot_name_;
+  bool speed_set = false;
+  bool enabled_set = false;
+
   for (const auto & p : params) {
     if (p.get_name() == "emergency_stop_triggered") {
-      e_stop_ = p.as_bool();
-      if (e_stop_) {
-        enabled_ = false;
-        max_speed_ = 0.0;
-        RCLCPP_ERROR(this->get_logger(), "EMERGENCY STOP TRIGGERED! Disabling robot immediately.");
-      }
+      next_e_stop = p.as_bool();
+    } else if (p.get_name() == "enabled") {
+      next_enabled = p.as_bool();
+      enabled_set = true;
+    } else if (p.get_name() == "robot_name") {
+      next_robot_name = p.as_string();
     } else if (p.get_name() == "max_speed") {
-      if (e_stop_ && p.as_double() > 0.0) {
-        result.successful = false;
-        result.reason = "Cannot increase speed while Emergency Stop is active!";
-        return result;
-      }
-      if (p.as_double() < 0.0 || p.as_double() > 2.0) {
+      double val = p.as_double();
+      if (val < 0.0 || val > 2.0) {
         result.successful = false;
         result.reason = "Strict limit exceeded: speed must be between 0.0 and 2.0 m/s.";
         return result;
       }
-      max_speed_ = p.as_double();
+      next_max_speed = val;
+      speed_set = true;
     }
+  }
+
+  if (next_e_stop && speed_set && next_max_speed > 0.0) {
+    result.successful = false;
+    result.reason = "Cannot increase speed while Emergency Stop is active!";
+    return result;
+  }
+  if (next_e_stop && enabled_set && next_enabled) {
+    result.successful = false;
+    result.reason = "Cannot enable robot while Emergency Stop is active!";
+    return result;
+  }
+
+  e_stop_ = next_e_stop;
+  robot_name_ = next_robot_name;
+  if (e_stop_) {
+    enabled_ = false;
+    max_speed_ = 0.0;
+    RCLCPP_ERROR(this->get_logger(), "EMERGENCY STOP TRIGGERED! Disabling robot immediately.");
+  } else {
+    enabled_ = next_enabled;
+    max_speed_ = next_max_speed;
   }
   return result;
 }

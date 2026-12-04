@@ -8,11 +8,15 @@
  * - Dynamic parameters: robot_name, movement_speed, battery_drain_rate
  *
  * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
 
 #include "ros2_learning_capstone/delivery_robot_node.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <memory>
@@ -38,6 +42,10 @@ DeliveryRobotNode::DeliveryRobotNode(const rclcpp::NodeOptions & options)
 
   robot_name_ = this->get_parameter("robot_name").as_string();
   movement_speed_ = this->get_parameter("movement_speed").as_double();
+  if (movement_speed_ <= 0.0) {
+    RCLCPP_WARN(this->get_logger(), "Invalid movement_speed (%.2f); falling back to 1.0.", movement_speed_);
+    movement_speed_ = 1.0;
+  }
   battery_drain_rate_ = this->get_parameter("battery_drain_rate").as_double();
 
   // 2. Topic Publisher: RobotStatus @ 2 Hz (Transient Local QoS)
@@ -70,17 +78,34 @@ DeliveryRobotNode::DeliveryRobotNode(const rclcpp::NodeOptions & options)
     robot_name_.c_str(), current_mode_.c_str());
 }
 
+DeliveryRobotNode::~DeliveryRobotNode()
+{
+  std::lock_guard<std::mutex> lock(thread_mutex_);
+  if (task_thread_.joinable()) {
+    task_thread_.join();
+  }
+}
+
 void DeliveryRobotNode::publish_status()
 {
-  if (!emergency_stop_ && battery_ > 0.0) {
-    battery_ = std::max(0.0, battery_ - (battery_drain_rate_ * 0.5));
-  }
+  publish_status_snapshot(true);
+}
 
+void DeliveryRobotNode::publish_status_snapshot(bool drain_battery)
+{
   auto msg = ros2_learning_interfaces::msg::RobotStatus();
-  msg.robot_name = robot_name_;
-  msg.battery_percentage = static_cast<float>(std::round(battery_ * 10.0) / 10.0);
-  msg.mode = current_mode_;
-  msg.emergency_stop = emergency_stop_;
+  double x_val = 0.0;
+  {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    if (drain_battery && !emergency_stop_ && battery_ > 0.0) {
+      battery_ = std::max(0.0, battery_ - (battery_drain_rate_ * 0.5));
+    }
+    msg.robot_name = robot_name_;
+    msg.battery_percentage = static_cast<float>(std::round(battery_ * 10.0) / 10.0);
+    msg.mode = current_mode_;
+    msg.emergency_stop = emergency_stop_;
+    x_val = std::round(current_x_ * 1000.0) / 1000.0;
+  }
   status_pub_->publish(msg);
 
   // Broadcast TF2 transform
@@ -88,7 +113,7 @@ void DeliveryRobotNode::publish_status()
   t.header.stamp = this->get_clock()->now();
   t.header.frame_id = "world";
   t.child_frame_id = robot_name_;
-  t.transform.translation.x = std::round(current_x_ * 1000.0) / 1000.0;
+  t.transform.translation.x = x_val;
   t.transform.translation.y = 0.0;
   t.transform.translation.z = 0.0;
   t.transform.rotation.w = 1.0;
@@ -100,42 +125,47 @@ void DeliveryRobotNode::handle_mode_request(
   std::shared_ptr<ros2_learning_interfaces::srv::SetRobotMode::Response> resp)
 {
   std::string mode = req->mode;
-  std::transform(mode.begin(), mode.end(), mode.begin(), ::toupper);
+  auto first = mode.find_first_not_of(" \t\r\n");
+  auto last = mode.find_last_not_of(" \t\r\n");
+  mode = (first == std::string::npos) ? "" : mode.substr(first, last - first + 1);
+  std::transform(mode.begin(), mode.end(), mode.begin(),
+    [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
 
-  if (mode == "EMERGENCY_STOP") {
-    emergency_stop_ = true;
-    current_mode_ = "EMERGENCY_STOP";
-    resp->success = true;
-    resp->message = "EMERGENCY STOP TRIGGERED! All motion disabled.";
-    RCLCPP_ERROR(this->get_logger(), "[ROBOT] %s", resp->message.c_str());
-    return;
+  bool publish_now = false;
+  {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    if (mode == "EMERGENCY_STOP") {
+      emergency_stop_ = true;
+      current_mode_ = "EMERGENCY_STOP";
+      resp->success = true;
+      resp->message = "EMERGENCY STOP TRIGGERED! All motion disabled.";
+      RCLCPP_ERROR(this->get_logger(), "[ROBOT] %s", resp->message.c_str());
+      publish_now = true;
+    } else if (mode == "RESET") {
+      emergency_stop_ = false;
+      current_mode_ = "IDLE";
+      resp->success = true;
+      resp->message = "System reset to IDLE.";
+      RCLCPP_INFO(this->get_logger(), "[ROBOT] %s", resp->message.c_str());
+      publish_now = true;
+    } else if (emergency_stop_) {
+      resp->success = false;
+      resp->message = "Cannot change mode while EMERGENCY STOP is engaged. Send RESET first.";
+      RCLCPP_WARN(this->get_logger(), "[ROBOT] %s", resp->message.c_str());
+    } else if (mode == "IDLE" || mode == "RUNNING" || mode == "DELIVERING" || mode == "RESUME") {
+      current_mode_ = (mode == "RESUME") ? "RUNNING" : mode;
+      resp->success = true;
+      resp->message = "Mode set to [" + current_mode_ + "].";
+      RCLCPP_INFO(this->get_logger(), "[ROBOT] %s", resp->message.c_str());
+      publish_now = true;
+    } else {
+      resp->success = false;
+      resp->message = "Unsupported mode: " + mode;
+      RCLCPP_WARN(this->get_logger(), "[ROBOT] %s", resp->message.c_str());
+    }
   }
-
-  if (mode == "RESET") {
-    emergency_stop_ = false;
-    current_mode_ = "IDLE";
-    resp->success = true;
-    resp->message = "System reset to IDLE.";
-    RCLCPP_INFO(this->get_logger(), "[ROBOT] %s", resp->message.c_str());
-    return;
-  }
-
-  if (emergency_stop_) {
-    resp->success = false;
-    resp->message = "Cannot change mode while EMERGENCY STOP is engaged. Send RESET first.";
-    RCLCPP_WARN(this->get_logger(), "[ROBOT] %s", resp->message.c_str());
-    return;
-  }
-
-  if (mode == "IDLE" || mode == "RUNNING" || mode == "DELIVERING" || mode == "RESUME") {
-    current_mode_ = (mode == "RESUME") ? "RUNNING" : mode;
-    resp->success = true;
-    resp->message = "Mode set to [" + current_mode_ + "].";
-    RCLCPP_INFO(this->get_logger(), "[ROBOT] %s", resp->message.c_str());
-  } else {
-    resp->success = false;
-    resp->message = "Unsupported mode: " + mode;
-    RCLCPP_WARN(this->get_logger(), "[ROBOT] %s", resp->message.c_str());
+  if (publish_now) {
+    publish_status_snapshot(false);
   }
 }
 
@@ -143,6 +173,7 @@ rclcpp_action::GoalResponse DeliveryRobotNode::handle_goal(
   const rclcpp_action::GoalUUID & /*uuid*/,
   std::shared_ptr<const ExecuteTask::Goal> goal)
 {
+  std::lock_guard<std::mutex> lock(state_mutex_);
   if (emergency_stop_) {
     RCLCPP_ERROR(this->get_logger(), "[ROBOT] Rejected goal: Emergency Stop is active!");
     return rclcpp_action::GoalResponse::REJECT;
@@ -162,20 +193,30 @@ rclcpp_action::CancelResponse DeliveryRobotNode::handle_cancel(
 
 void DeliveryRobotNode::handle_accepted(const std::shared_ptr<GoalHandleExecuteTask> goal_handle)
 {
-  std::thread{std::bind(&DeliveryRobotNode::execute_task, this, std::placeholders::_1), goal_handle}.detach();
+  std::lock_guard<std::mutex> lock(thread_mutex_);
+  if (task_thread_.joinable()) {
+    task_thread_.join();
+  }
+  task_thread_ = std::thread(&DeliveryRobotNode::execute_task, this, goal_handle);
 }
 
 void DeliveryRobotNode::execute_task(const std::shared_ptr<GoalHandleExecuteTask> goal_handle)
 {
   auto task_name = goal_handle->get_goal()->task_name;
-  auto duration = goal_handle->get_goal()->duration;
+  double duration = static_cast<double>(goal_handle->get_goal()->duration) / movement_speed_;
   auto feedback = std::make_shared<ExecuteTask::Feedback>();
   auto result = std::make_shared<ExecuteTask::Result>();
 
-  bool is_delivery = (task_name.find("DELIVERY") != std::string::npos ||
-                      task_name.find("delivery") != std::string::npos);
+  std::string upper_task = task_name;
+  std::transform(upper_task.begin(), upper_task.end(), upper_task.begin(),
+    [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+  bool is_delivery = (upper_task.find("DELIVERY") != std::string::npos);
   double direction = is_delivery ? 1.0 : -1.0;
-  double start_x = current_x_;
+  double start_x = 0.0;
+  {
+    std::lock_guard<std::mutex> lock(state_mutex_);
+    start_x = current_x_;
+  }
   double target_x = (direction > 0.0) ? 5.0 : 0.0;
 
   if (direction > 0.0) {
@@ -189,7 +230,12 @@ void DeliveryRobotNode::execute_task(const std::shared_ptr<GoalHandleExecuteTask
 
   try {
     while (elapsed < duration && rclcpp::ok()) {
-      if (emergency_stop_) {
+      bool estop = false;
+      {
+        std::lock_guard<std::mutex> lock(state_mutex_);
+        estop = emergency_stop_;
+      }
+      if (estop) {
         result->success = false;
         result->message = "Mission task aborted due to Emergency Stop.";
         try {
@@ -216,9 +262,12 @@ void DeliveryRobotNode::execute_task(const std::shared_ptr<GoalHandleExecuteTask
       }
 
       std::this_thread::sleep_for(std::chrono::milliseconds(250));
-      elapsed = std::min(elapsed + step_dt, static_cast<double>(duration));
+      elapsed = std::min(elapsed + step_dt, duration);
       double progress_ratio = elapsed / duration;
-      current_x_ = start_x + (target_x - start_x) * progress_ratio;
+      {
+        std::lock_guard<std::mutex> lock(state_mutex_);
+        current_x_ = start_x + (target_x - start_x) * progress_ratio;
+      }
 
       int pct = static_cast<int>(std::round(progress_ratio * 100.0));
       feedback->progress = static_cast<float>(pct);
@@ -233,7 +282,12 @@ void DeliveryRobotNode::execute_task(const std::shared_ptr<GoalHandleExecuteTask
       }
     }
 
-    if (emergency_stop_) {
+    bool estop = false;
+    {
+      std::lock_guard<std::mutex> lock(state_mutex_);
+      estop = emergency_stop_;
+    }
+    if (estop) {
       result->success = false;
       result->message = "Mission task aborted due to Emergency Stop.";
       try {

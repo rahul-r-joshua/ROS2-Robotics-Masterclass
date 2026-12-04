@@ -2,6 +2,11 @@
 """
 Lesson 01: Companion Node
 Demonstrates running multiple independent nodes in parallel with unique names.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy

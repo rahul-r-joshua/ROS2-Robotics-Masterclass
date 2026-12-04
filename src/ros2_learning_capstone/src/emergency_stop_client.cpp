@@ -3,10 +3,15 @@
  * Calls /robot/set_mode with EMERGENCY_STOP or RESET to manage robot safety.
  *
  * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
 
 #include "ros2_learning_capstone/emergency_stop_client.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <memory>
 #include <string>
@@ -33,12 +38,15 @@ void EmergencyStopClient::trigger(const std::string & mode)
   request->mode = mode;
 
   auto future = client_->async_send_request(request);
-  if (rclcpp::spin_until_future_complete(this->get_node_base_interface(), future) ==
+  if (rclcpp::spin_until_future_complete(this->get_node_base_interface(), future, 5s) ==
     rclcpp::FutureReturnCode::SUCCESS)
   {
     auto response = future.get();
     if (response->success) {
-      if (mode == "EMERGENCY_STOP") {
+      std::string upper_mode = mode;
+      std::transform(upper_mode.begin(), upper_mode.end(), upper_mode.begin(),
+        [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+      if (upper_mode == "EMERGENCY_STOP") {
         RCLCPP_ERROR(this->get_logger(), "[E-STOP TRIGGERED] %s", response->message.c_str());
       } else {
         RCLCPP_INFO(this->get_logger(), "[SUCCESS] %s", response->message.c_str());

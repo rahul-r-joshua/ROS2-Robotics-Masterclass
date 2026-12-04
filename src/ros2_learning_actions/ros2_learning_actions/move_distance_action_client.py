@@ -2,6 +2,11 @@
 """
 Lesson 04: Move Distance Action Client
 Sends goal to 'move_distance', streams feedback, and prints final result.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import sys
@@ -9,6 +14,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
 from rclpy.executors import ExternalShutdownException
+from rclpy.utilities import remove_ros_args
 from ros2_learning_interfaces.action import MoveDistance
 
 
@@ -23,6 +29,7 @@ class MoveDistanceActionClient(Node):
         self.get_logger().info("Waiting for action server 'move_distance'...")
         if not self._action_client.wait_for_server(timeout_sec=5.0):
             self.get_logger().error("Action server not available!")
+            self.is_done = True
             return False
 
         goal_msg = MoveDistance.Goal()
@@ -73,8 +80,9 @@ def main(args=None):
     client = MoveDistanceActionClient()
 
     try:
-        dist = float(sys.argv[1]) if len(sys.argv) > 1 else 5.0
-        spd = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
+        cli_args = remove_ros_args(sys.argv)
+        dist = float(cli_args[1]) if len(cli_args) > 1 else 5.0
+        spd = float(cli_args[2]) if len(cli_args) > 2 else 1.0
     except ValueError:
         client.get_logger().error("Invalid numerical argument. Usage: ros2 run ros2_learning_actions move_distance_action_client [distance] [speed]")
         client.destroy_node()

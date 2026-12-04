@@ -7,6 +7,11 @@ Uses standard ROS 2 services:
 - Trigger on '/robot/pause_mode' (PAUSE transition)
 - Trigger on '/robot/resume_mode' (RESUME transition)
 - Trigger on '/robot/reset_mode' (RESET to IDLE)
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy

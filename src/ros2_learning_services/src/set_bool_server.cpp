@@ -1,10 +1,17 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #include "ros2_learning_services/set_bool_server.hpp"
 
 namespace ros2_learning_services
 {
 
 SetBoolServer::SetBoolServer()
-: Node("set_bool_server"), is_run_mode_enabled_(false)
+: Node("set_bool_server_cpp"), is_run_mode_enabled_(false)
 {
   service_ = this->create_service<example_interfaces::srv::SetBool>(
     "/robot/set_run_mode",

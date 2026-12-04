@@ -2,9 +2,15 @@
 """
 Lesson 03: Calculator Service Server
 Implements example_interfaces/srv/AddTwoInts to teach synchronous/asynchronous RPC.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from example_interfaces.srv import AddTwoInts
 
@@ -30,7 +36,7 @@ def main(args=None):
     node = CalculatorServer()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         node.get_logger().info("Calculator Server shutting down...")
     finally:
         node.destroy_node()

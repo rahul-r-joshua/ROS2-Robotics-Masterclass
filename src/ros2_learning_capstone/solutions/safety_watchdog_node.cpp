@@ -5,6 +5,9 @@
  * if battery drops below safety threshold (e.g. 20%) or anomalous state occurs.
  *
  * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
 
 #include "ros2_learning_capstone/safety_watchdog_node.hpp"
@@ -17,8 +20,11 @@ namespace ros2_learning_capstone
 CapstoneSafetyWatchdog::CapstoneSafetyWatchdog(
   double critical_battery,
   const rclcpp::NodeOptions & options)
-: Node("capstone_safety_watchdog", options), critical_battery_(critical_battery), estop_sent_(false)
+: Node("capstone_safety_watchdog", options), estop_sent_(false)
 {
+  this->declare_parameter<double>("critical_battery", critical_battery);
+  critical_battery_ = this->get_parameter("critical_battery").as_double();
+
   rclcpp::QoS status_qos(1);
   status_qos.transient_local().reliable();
   sub_ = this->create_subscription<ros2_learning_interfaces::msg::RobotStatus>(
@@ -35,6 +41,9 @@ CapstoneSafetyWatchdog::CapstoneSafetyWatchdog(
 
 void CapstoneSafetyWatchdog::status_callback(const ros2_learning_interfaces::msg::RobotStatus::SharedPtr msg)
 {
+  if (!msg->emergency_stop && msg->battery_percentage > critical_battery_) {
+    estop_sent_ = false;
+  }
   if (msg->battery_percentage <= critical_battery_ && !estop_sent_ && !msg->emergency_stop) {
     RCLCPP_ERROR(
       this->get_logger(),
@@ -46,7 +55,7 @@ void CapstoneSafetyWatchdog::status_callback(const ros2_learning_interfaces::msg
 
 void CapstoneSafetyWatchdog::trigger_estop()
 {
-  if (!cli_estop_->wait_for_service(2s)) {
+  if (!cli_estop_->service_is_ready()) {
     return;
   }
 
@@ -60,6 +69,8 @@ void CapstoneSafetyWatchdog::trigger_estop()
       auto res = future.get();
       if (res && res->success) {
         RCLCPP_WARN(this->get_logger(), "[WATCHDOG CONFIRMED] Robot halted: %s", res->message.c_str());
+      } else {
+        estop_sent_ = false;
       }
     });
 }

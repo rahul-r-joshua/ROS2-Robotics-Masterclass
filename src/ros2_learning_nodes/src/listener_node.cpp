@@ -1,6 +1,9 @@
 /**
  * Lesson 02: Simple Subscriber (C++ Implementation)
  * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
 
 #include "ros2_learning_nodes/listener_node.hpp"

@@ -1,3 +1,10 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #include "ros2_learning_parameters/configurable_robot_node.hpp"
 #include "rcl_interfaces/msg/parameter_descriptor.hpp"
 
@@ -32,6 +39,13 @@ ConfigurableRobotNode::ConfigurableRobotNode()
   robot_name_ = this->get_parameter("robot_name").as_string();
   max_speed_ = this->get_parameter("max_speed").as_double();
   update_rate_ = this->get_parameter("update_rate").as_double();
+  if (update_rate_ < 0.5 || update_rate_ > 20.0) {
+    RCLCPP_WARN(
+      this->get_logger(),
+      "Initial update_rate %.2f out of bounds [0.5, 20.0]; falling back to 2.0 Hz.",
+      update_rate_);
+    update_rate_ = 2.0;
+  }
   enabled_ = this->get_parameter("enabled").as_bool();
 
   // 4. Register dynamic parameter validation callback
@@ -70,6 +84,15 @@ rcl_interfaces::msg::SetParametersResult ConfigurableRobotNode::on_parameters_ch
   rcl_interfaces::msg::SetParametersResult result;
   result.successful = true;
 
+  bool has_max_speed = false;
+  double new_max_speed = max_speed_;
+  bool has_update_rate = false;
+  double new_update_rate = update_rate_;
+  bool has_enabled = false;
+  bool new_enabled = enabled_;
+  bool has_robot_name = false;
+  std::string new_robot_name = robot_name_;
+
   for (const auto & param : params) {
     if (param.get_name() == "max_speed") {
       double val = param.as_double();
@@ -79,8 +102,8 @@ rcl_interfaces::msg::SetParametersResult ConfigurableRobotNode::on_parameters_ch
         RCLCPP_ERROR(this->get_logger(), "%s (received %.2f)", result.reason.c_str(), val);
         return result;
       }
-      max_speed_ = val;
-      RCLCPP_INFO(this->get_logger(), "Dynamically updated max_speed to %.2f m/s", max_speed_);
+      has_max_speed = true;
+      new_max_speed = val;
     } else if (param.get_name() == "update_rate") {
       double val = param.as_double();
       if (val < 0.5 || val > 20.0) {
@@ -89,20 +112,37 @@ rcl_interfaces::msg::SetParametersResult ConfigurableRobotNode::on_parameters_ch
         RCLCPP_ERROR(this->get_logger(), "%s (received %.1f)", result.reason.c_str(), val);
         return result;
       }
-      update_rate_ = val;
-      timer_->cancel();
-      auto period = std::chrono::duration<double>(1.0 / update_rate_);
-      timer_ = this->create_wall_timer(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(period),
-        std::bind(&ConfigurableRobotNode::loop_callback, this));
-      RCLCPP_INFO(this->get_logger(), "Dynamically adjusted update_rate to %.1f Hz", update_rate_);
+      has_update_rate = true;
+      new_update_rate = val;
     } else if (param.get_name() == "enabled") {
-      enabled_ = param.as_bool();
-      RCLCPP_WARN(this->get_logger(), "Robot master state switched to %s", enabled_ ? "ENABLED" : "DISABLED");
+      has_enabled = true;
+      new_enabled = param.as_bool();
     } else if (param.get_name() == "robot_name") {
-      robot_name_ = param.as_string();
-      RCLCPP_INFO(this->get_logger(), "Robot renamed to '%s'", robot_name_.c_str());
+      has_robot_name = true;
+      new_robot_name = param.as_string();
     }
+  }
+
+  if (has_max_speed) {
+    max_speed_ = new_max_speed;
+    RCLCPP_INFO(this->get_logger(), "Dynamically updated max_speed to %.2f m/s", max_speed_);
+  }
+  if (has_update_rate) {
+    update_rate_ = new_update_rate;
+    timer_->cancel();
+    auto period = std::chrono::duration<double>(1.0 / update_rate_);
+    timer_ = this->create_wall_timer(
+      std::chrono::duration_cast<std::chrono::nanoseconds>(period),
+      std::bind(&ConfigurableRobotNode::loop_callback, this));
+    RCLCPP_INFO(this->get_logger(), "Dynamically adjusted update_rate to %.1f Hz", update_rate_);
+  }
+  if (has_enabled) {
+    enabled_ = new_enabled;
+    RCLCPP_WARN(this->get_logger(), "Robot master state switched to %s", enabled_ ? "ENABLED" : "DISABLED");
+  }
+  if (has_robot_name) {
+    robot_name_ = new_robot_name;
+    RCLCPP_INFO(this->get_logger(), "Robot renamed to '%s'", robot_name_.c_str());
   }
   return result;
 }

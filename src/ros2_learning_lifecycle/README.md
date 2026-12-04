@@ -65,6 +65,15 @@ source /opt/ros/humble/setup.bash
 echo "ROS Distro: $ROS_DISTRO"
 ros2 pkg list | grep -E "lifecycle_msgs|ros2lifecycle|rclcpp_lifecycle"
 ```
+*What this checks:* Confirms ROS 2 Humble is loaded and verifies that the lifecycle message types, CLI tool (`ros2lifecycle`), and C++ lifecycle library are installed.
+
+*Expected Output:* Prints your ROS distro and the three matching lifecycle packages:
+```text
+ROS Distro: humble
+lifecycle_msgs
+rclcpp_lifecycle
+ros2lifecycle
+```
 
 ---
 
@@ -73,8 +82,20 @@ ros2 pkg list | grep -E "lifecycle_msgs|ros2lifecycle|rclcpp_lifecycle"
 Initialize package using `ament_cmake` in `~/ros2_basics_ws/src`:
 
 ```bash
+source /opt/ros/humble/setup.bash
 cd ~/ros2_basics_ws/src
 ros2 pkg create --build-type ament_cmake ros2_learning_lifecycle --dependencies rclcpp rclcpp_lifecycle rclpy lifecycle_msgs std_msgs
+```
+*What this runs:* Creates the `ros2_learning_lifecycle` package folder with `package.xml`, `CMakeLists.txt`, `src/`, and `include/` directories pre-configured for lifecycle nodes.
+
+*Expected Output:* Prints the package setup summary and lists the generated folders/files:
+```text
+going to create a new package
+package name: ros2_learning_lifecycle
+...
+creating folder ./ros2_learning_lifecycle
+creating ./ros2_learning_lifecycle/package.xml
+creating ./ros2_learning_lifecycle/CMakeLists.txt
 ```
 
 Ensure all required subdirectories exist:
@@ -130,6 +151,15 @@ Follow the beginner hands-on workflow: create all source files and launch files 
   cd ~/ros2_basics_ws/src/ros2_learning_lifecycle
   touch ros2_learning_lifecycle/__init__.py
   ```
+- **File Content:**
+  ```python
+  """
+  Author: Rahul Ramasamy
+  Email: rahul.r.joshua123@gmail.com
+  GitHub: https://github.com/rahul-r-joshua
+  Portfolio: https://rahul-r-joshua.github.io/portfolio/
+  """
+  ```
 
 ---
 
@@ -146,7 +176,7 @@ Follow the beginner hands-on workflow: create all source files and launch files 
   ```python
   #!/usr/bin/env python3
   """
-  Lesson 09: Lifecycle Sensor Node (Python)
+  Lesson 09: Lifecycle Sensor Node
   Implements a managed sensor node using rclpy.lifecycle.LifecycleNode.
   Demonstrates transitions between:
   - unconfigured
@@ -156,6 +186,9 @@ Follow the beginner hands-on workflow: create all source files and launch files 
   The node ONLY transmits sensor data when in the ACTIVE state.
 
   Author: Rahul Ramasamy
+  Email: rahul.r.joshua123@gmail.com
+  GitHub: https://github.com/rahul-r-joshua
+  Portfolio: https://rahul-r-joshua.github.io/portfolio/
   """
 
   import rclpy
@@ -204,7 +237,7 @@ Follow the beginner hands-on workflow: create all source files and launch files 
               self.destroy_timer(self.timer)
               self.timer = None
           if self.pub:
-              self.destroy_publisher(self.pub)
+              self.destroy_lifecycle_publisher(self.pub)
               self.pub = None
           self.get_logger().info("Cleanup complete. Node reset to [UNCONFIGURED].")
           return TransitionCallbackReturn.SUCCESS
@@ -212,9 +245,17 @@ Follow the beginner hands-on workflow: create all source files and launch files 
       def on_shutdown(self, state: LifecycleState) -> TransitionCallbackReturn:
           """Final shutdown handler."""
           self.get_logger().info(f"on_shutdown() callback called from state: [{state.label}]. Finalizing.")
-          return TransitionCallbackReturn.SUCCESS
+          if self.timer:
+              self.destroy_timer(self.timer)
+              self.timer = None
+          if self.pub:
+              self.destroy_lifecycle_publisher(self.pub)
+              self.pub = None
+          return super().on_shutdown(state)
 
       def _timer_callback(self):
+          # In ROS 2 Lifecycle, LifecyclePublisher automatically silences messages if not active,
+          # but we also explicitly check is_activated for clear educational visibility.
           if self.pub is not None and self.pub.is_activated:
               self.reading_count += 1
               msg = String()
@@ -260,7 +301,7 @@ Follow the beginner hands-on workflow: create all source files and launch files 
   ```python
   #!/usr/bin/env python3
   """
-  Lesson 09: Lifecycle Manager Node (Python)
+  Lesson 09: Lifecycle Manager Node
   Programmatically orchestrates the lifecycle state machine of 'lifecycle_sensor_node'
   via standard ROS 2 lifecycle services:
   - configure (transition id: 1)
@@ -269,10 +310,14 @@ Follow the beginner hands-on workflow: create all source files and launch files 
   - cleanup   (transition id: 2)
 
   Author: Rahul Ramasamy
+  Email: rahul.r.joshua123@gmail.com
+  GitHub: https://github.com/rahul-r-joshua
+  Portfolio: https://rahul-r-joshua.github.io/portfolio/
   """
 
   import time
   import rclpy
+  from rclpy.executors import ExternalShutdownException
   from rclpy.node import Node
   from lifecycle_msgs.srv import ChangeState, GetState
   from lifecycle_msgs.msg import Transition
@@ -290,6 +335,9 @@ Follow the beginner hands-on workflow: create all source files and launch files 
       def wait_for_services(self, timeout: float = 5.0) -> bool:
           if not self.change_state_cli.wait_for_service(timeout_sec=timeout):
               self.get_logger().error(f"Service /{self.target}/change_state unavailable!")
+              return False
+          if not self.get_state_cli.wait_for_service(timeout_sec=timeout):
+              self.get_logger().error(f"Service /{self.target}/get_state unavailable!")
               return False
           return True
 
@@ -343,10 +391,15 @@ Follow the beginner hands-on workflow: create all source files and launch files 
   def main(args=None):
       rclpy.init(args=args)
       manager = LifecycleManagerNode()
-      if manager.wait_for_services():
-          manager.run_managed_lifecycle_demo()
-      manager.destroy_node()
-      rclpy.shutdown()
+      try:
+          if manager.wait_for_services():
+              manager.run_managed_lifecycle_demo()
+      except (KeyboardInterrupt, ExternalShutdownException):
+          pass
+      finally:
+          manager.destroy_node()
+          if rclpy.ok():
+              rclpy.shutdown()
 
 
   if __name__ == '__main__':
@@ -365,6 +418,13 @@ Follow the beginner hands-on workflow: create all source files and launch files 
   ```
 - **File Content:**
   ```cpp
+  /**
+   * Author: Rahul Ramasamy
+   * Email: rahul.r.joshua123@gmail.com
+   * GitHub: https://github.com/rahul-r-joshua
+   * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+   */
+
   #pragma once
 
   #include <chrono>
@@ -428,6 +488,9 @@ Follow the beginner hands-on workflow: create all source files and launch files 
    * The node ONLY transmits sensor data when in the ACTIVE state.
    *
    * Author: Rahul Ramasamy
+   * Email: rahul.r.joshua123@gmail.com
+   * GitHub: https://github.com/rahul-r-joshua
+   * Portfolio: https://rahul-r-joshua.github.io/portfolio/
    */
 
   #include "ros2_learning_lifecycle/lifecycle_sensor_node.hpp"
@@ -554,6 +617,13 @@ Follow the beginner hands-on workflow: create all source files and launch files 
   ```
 - **File Content:**
   ```cpp
+  /**
+   * Author: Rahul Ramasamy
+   * Email: rahul.r.joshua123@gmail.com
+   * GitHub: https://github.com/rahul-r-joshua
+   * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+   */
+
   #pragma once
 
   #include <chrono>
@@ -612,8 +682,12 @@ Follow the beginner hands-on workflow: create all source files and launch files 
    * - cleanup   (transition id: 2)
    *
    * Author: Rahul Ramasamy
+   * Email: rahul.r.joshua123@gmail.com
+   * GitHub: https://github.com/rahul-r-joshua
+   * Portfolio: https://rahul-r-joshua.github.io/portfolio/
    */
 
+  #include <thread>
   #include "ros2_learning_lifecycle/lifecycle_manager_node.hpp"
 
   using namespace std::chrono_literals;
@@ -737,7 +811,22 @@ Follow the beginner hands-on workflow: create all source files and launch files 
 > If you wish to have a launch file automatically configure and activate a lifecycle node at startup without manual CLI intervention, you can use launch event handlers (`EmitEvent` with `ChangeState` and `OnStateTransition`). See the auto-transition example below.
 
 #### Python Launch File (`launch/lifecycle_demo.launch.py`):
+- **Terminal:**
+  ```bash
+  cd ~/ros2_basics_ws/src/ros2_learning_lifecycle/launch
+  touch lifecycle_demo.launch.py
+  chmod +x lifecycle_demo.launch.py
+  gedit lifecycle_demo.launch.py &
+  ```
+- **Code (`lifecycle_demo.launch.py`):**
 ```python
+"""
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
+"""
+
 from launch import LaunchDescription
 from launch_ros.actions import LifecycleNode
 
@@ -755,7 +844,22 @@ def generate_launch_description():
 ```
 
 #### C++ Launch File (`launch/lifecycle_cpp_demo.launch.py`):
+- **Terminal:**
+  ```bash
+  cd ~/ros2_basics_ws/src/ros2_learning_lifecycle/launch
+  touch lifecycle_cpp_demo.launch.py
+  chmod +x lifecycle_cpp_demo.launch.py
+  gedit lifecycle_cpp_demo.launch.py &
+  ```
+- **Code (`lifecycle_cpp_demo.launch.py`):**
 ```python
+"""
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
+"""
+
 from launch import LaunchDescription
 from launch_ros.actions import LifecycleNode
 
@@ -775,6 +879,13 @@ def generate_launch_description():
 #### Optional: Automated Transition via Launch (`EmitEvent` Example)
 To have a launch file automatically boot the node straight to `active`, combine `EmitEvent` and `OnStateTransition`:
 ```python
+"""
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
+"""
+
 import launch.events
 from launch import LaunchDescription
 from launch.actions import EmitEvent, RegisterEventHandler
@@ -842,6 +953,12 @@ Now that all source code and launch files exist, configure the package build met
   ```xml
   <?xml version="1.0"?>
   <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+  <!--
+    Author: Rahul Ramasamy
+    Email: rahul.r.joshua123@gmail.com
+    GitHub: https://github.com/rahul-r-joshua
+    Portfolio: https://rahul-r-joshua.github.io/portfolio/
+  -->
   <package format="3">
     <name>ros2_learning_lifecycle</name>
     <version>1.0.0</version>
@@ -874,6 +991,11 @@ Now that all source code and launch files exist, configure the package build met
   ```
 - **File Content:**
   ```cmake
+  # Author: Rahul Ramasamy
+  # Email: rahul.r.joshua123@gmail.com
+  # GitHub: https://github.com/rahul-r-joshua
+  # Portfolio: https://rahul-r-joshua.github.io/portfolio/
+
   cmake_minimum_required(VERSION 3.8)
   project(ros2_learning_lifecycle)
 
@@ -945,7 +1067,6 @@ Now that all source code and launch files exist, configure the package build met
   add_executable(lifecycle_manager_node_cpp src/lifecycle_manager_node.cpp)
   ament_target_dependencies(lifecycle_manager_node_cpp
     rclcpp
-    std_msgs
     lifecycle_msgs
   )
 
@@ -961,7 +1082,6 @@ Now that all source code and launch files exist, configure the package build met
     add_executable(automated_lifecycle_manager_cpp solutions/automated_lifecycle_manager.cpp)
     ament_target_dependencies(automated_lifecycle_manager_cpp
       rclcpp
-      std_msgs
       lifecycle_msgs
     )
     install(TARGETS
@@ -1002,27 +1122,79 @@ source install/setup.bash
 
 ### Option A: Interactive CLI Control
 
+> [!CAUTION] Run Only One Sensor Instance in Terminal 1
+> `lifecycle_sensor_node` (Python), `lifecycle_demo.launch.py`, and `lifecycle_sensor_node_cpp` (C++) all register as `/lifecycle_sensor_node`. Run **only one** of those commands in Terminal 1, and press `Ctrl+C` before switching.
+
 #### Terminal 1 — Option A: Start Unconfigured Lifecycle Node (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_sensor_node
 ```
+*What this runs:* Starts the Python managed sensor node. Because it is a `LifecycleNode`, it stays safely asleep in the `UNCONFIGURED` state and does not publish anything yet.
 
-#### Terminal 1 — Option B: Start Unconfigured Lifecycle Node (C++)
+*Expected Output:* Prints the construction notice showing it is waiting in `[UNCONFIGURED]`:
+```text
+[INFO] [...] [lifecycle_sensor_node]: LifecycleSensorNode constructed. Current State: [UNCONFIGURED]
+```
+
+#### Terminal 1 — Option B: Launch the Python Demo Launch File
 ```bash
-source /opt/ros/humble/setup.bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 launch ros2_learning_lifecycle lifecycle_demo.launch.py
+```
+*What this runs:* Uses the Python launch file to start `lifecycle_sensor_node` inside a `LifecycleNode` launch container (use instead of Option A).
+
+*Expected Output:* Shows the launch runner starting `lifecycle_sensor_node-1` in `[UNCONFIGURED]`:
+```text
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [lifecycle_sensor_node-1]: process started with pid [...]
+[lifecycle_sensor_node-1] [INFO] [...] [lifecycle_sensor_node]: LifecycleSensorNode constructed. Current State: [UNCONFIGURED]
+```
+
+#### Terminal 1 — Option C: Launch the C++ Demo Launch File
+```bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 launch ros2_learning_lifecycle lifecycle_cpp_demo.launch.py
+```
+*What this runs:* Starts the C++ `lifecycle_sensor_node_cpp` executable via its launch file, registered under the node name `/lifecycle_sensor_node`.
+
+*Expected Output:* Shows the launch runner starting `lifecycle_sensor_node_cpp-1` in `[UNCONFIGURED]`:
+```text
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [lifecycle_sensor_node_cpp-1]: process started with pid [...]
+[lifecycle_sensor_node_cpp-1] [INFO] [...] [lifecycle_sensor_node]: LifecycleSensorNode constructed. Current State: [UNCONFIGURED]
+```
+
+#### Terminal 1 — Option D: Start Unconfigured Lifecycle Node (C++)
+```bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_sensor_node_cpp
+```
+*What this runs:* Runs the compiled C++ sensor node directly without a launch file (run only one Option A/B/C/D at a time).
+
+*Expected Output:* Prints the same initial `[UNCONFIGURED]` message and waits for lifecycle commands:
+```text
+[INFO] [...] [lifecycle_sensor_node]: LifecycleSensorNode constructed. Current State: [UNCONFIGURED]
 ```
 
 #### Terminal 2 — Echo Gated Sensor Topic
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 topic echo /lifecycle_sensor/readings
 ```
+*What this checks:* Listens to `/lifecycle_sensor/readings` so you can watch sensor data stay silent during `unconfigured`/`inactive` and turn on automatically once you run `activate` in Terminal 3.
 *(Or specify the message type to wait without warnings: `ros2 topic echo /lifecycle_sensor/readings std_msgs/msg/String`)*
+
+*Expected Output:* Prints a waiting warning at first (normal while unconfigured!), then prints 1 Hz laser readings once Terminal 3 runs Step 3 (`activate`):
+```text
+# Before activate:
+WARNING: topic [/lifecycle_sensor/readings] does not appear to be published yet
+Could not determine the type for the passed topic
+
+# After Step 3 (activate) in Terminal 3:
+data: 'Sensor Laser Scan Data #1 - Range: 2.85m'
+---
+```
 
 > [!NOTE] Understanding the "Topic does not appear to be published yet" Warning
 > When you first run `ros2 topic echo` in Terminal 2, ROS 2 reports:
@@ -1034,74 +1206,171 @@ ros2 topic echo /lifecycle_sensor/readings
 
 ##### Step 1: Check Initial State
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 lifecycle get /lifecycle_sensor_node
 ```
-*(Expected Output: `unconfigured [1]`)*
+*What this checks:* Asks `/lifecycle_sensor_node` what lifecycle state it is currently in before we send any transitions.
+
+*Expected Output:* Confirms the node starts in state `1` (`unconfigured`):
+```text
+unconfigured [1]
+```
 
 ##### Step 2: Configure the Node
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 lifecycle set /lifecycle_sensor_node configure
 ```
-*(Expected Output: `Transitioning successful` — node enters `inactive` state)*
+*What this runs:* Triggers `on_configure()`, creating the publisher and timer while keeping data transmission paused (`inactive [2]`).
+
+*Expected Output:* Terminal 3 confirms the transition, while Terminal 1 logs `on_configure()`:
+```text
+# Terminal 3:
+Transitioning successful
+
+# Terminal 1:
+[INFO] [...] [lifecycle_sensor_node]: on_configure() callback called from state: [unconfigured]
+[INFO] [...] [lifecycle_sensor_node]: Configuration complete. Transitioning to [INACTIVE].
+```
 
 ##### Step 3: Activate the Node
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 lifecycle set /lifecycle_sensor_node activate
 ```
-*(Expected Output: `Transitioning successful`. Look at Terminal 2: Sensor telemetry now actively publishes at 1 Hz!)*
+*What this runs:* Transitions the node from `inactive` to `active`, turning on the lifecycle publisher so sensor readings start flowing at 1 Hz.
+
+*Expected Output:* Terminal 3 prints success, Terminal 1 begins logging `[ACTIVE PUBLISH]`, and Terminal 2 begins receiving messages:
+```text
+# Terminal 3:
+Transitioning successful
+
+# Terminal 1:
+[INFO] [...] [lifecycle_sensor_node]: on_activate() callback called from state: [inactive]
+[INFO] [...] [lifecycle_sensor_node]: Starting sensor data acquisition! State is now [ACTIVE].
+[INFO] [...] [lifecycle_sensor_node]: [ACTIVE PUBLISH] Sensor Laser Scan Data #1 - Range: 2.85m
+```
 
 ##### Step 4: Deactivate the Node
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 lifecycle set /lifecycle_sensor_node deactivate
 ```
-*(Look at Terminal 2: Publishing immediately pauses!)*
+*What this runs:* Moves the node back to `inactive`, immediately silencing the sensor publisher without destroying its resources.
+
+*Expected Output:* Terminal 3 prints success and Terminal 1 pauses publishing (Terminal 2 stops receiving new messages):
+```text
+# Terminal 3:
+Transitioning successful
+
+# Terminal 1:
+[INFO] [...] [lifecycle_sensor_node]: on_deactivate() callback called from state: [active]
+[INFO] [...] [lifecycle_sensor_node]: Stopping sensor data transmission. State is now [INACTIVE].
+```
 
 ##### Step 5: Cleanup the Node
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 lifecycle set /lifecycle_sensor_node cleanup
 ```
-*(Expected Output: `Transitioning successful` - returns back to `unconfigured` state)*
+*What this runs:* Triggers `on_cleanup()`, destroying the timer and publisher so the node resets cleanly to `unconfigured`.
+
+*Expected Output:* Terminal 3 prints success and Terminal 1 confirms the reset to `[UNCONFIGURED]`:
+```text
+# Terminal 3:
+Transitioning successful
+
+# Terminal 1:
+[INFO] [...] [lifecycle_sensor_node]: on_cleanup() callback called from state: [inactive]
+[INFO] [...] [lifecycle_sensor_node]: Cleanup complete. Node reset to [UNCONFIGURED].
+```
 
 ---
 
 ### Option B: Programmatic Lifecycle Demonstration
 
+> [!CAUTION] Stop Option A First
+> Press **`Ctrl+C`** to close the sensor node from Option A before running Option B, so `/lifecycle_sensor_node` starts cleanly in the `unconfigured` state for the manager node.
+
+> [!NOTE] Why Use a Programmatic Lifecycle Manager?
+> Real robot deployments do not type `ros2 lifecycle set ...` manually at boot; a supervisor node (`lifecycle_manager_node`) transitions sensor/driver nodes deterministically in sequence (`configure -> activate`) and tears them down safely on exit.
+
 #### Terminal 1 — Option A: Launch Python Sensor Node
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_sensor_node
+```
+*What this runs:* Starts the Python managed sensor node in Terminal 1 so the automated manager in Terminal 2 can drive its states for you.
+
+*Expected Output:* Starts in `[UNCONFIGURED]`, then logs `on_configure()`, `on_activate()`, 4 sensor messages, `on_deactivate()`, and `on_cleanup()` as Terminal 2 runs:
+```text
+[INFO] [...] [lifecycle_sensor_node]: LifecycleSensorNode constructed. Current State: [UNCONFIGURED]
 ```
 
 #### Terminal 1 — Option B: Launch C++ Sensor Node
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_sensor_node_cpp
+```
+*What this runs:* Starts the C++ managed sensor node in Terminal 1 instead of Option A (works interchangeably with either Python or C++ manager).
+
+*Expected Output:* Starts in `[UNCONFIGURED]` and prints each lifecycle callback as Terminal 2 transitions it:
+```text
+[INFO] [...] [lifecycle_sensor_node]: LifecycleSensorNode constructed. Current State: [UNCONFIGURED]
 ```
 
 #### Terminal 2 — Option A: Run Python Lifecycle Manager
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_manager_node
+```
+*What this runs:* Runs the Python supervisor node, which automatically commands Terminal 1 through `CONFIGURE` $\to$ `ACTIVATE` (4s run) $\to$ `DEACTIVATE` (2s pause) $\to$ `CLEANUP` and then exits.
+
+*Expected Output:* Logs every transition step from `unconfigured` back to `unconfigured`:
+```text
+[INFO] [...] [lifecycle_manager_node]: LifecycleManagerNode initialized targeting '/lifecycle_sensor_node'.
+[INFO] [...] [lifecycle_manager_node]: ==================================================
+[INFO] [...] [lifecycle_manager_node]: Beginning Automated Lifecycle Demonstration
+[INFO] [...] [lifecycle_manager_node]: Initial State: [unconfigured]
+[INFO] [...] [lifecycle_manager_node]: ==================================================
+[INFO] [...] [lifecycle_manager_node]: Triggering transition 'CONFIGURE' (id=1)...
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [inactive].
+[INFO] [...] [lifecycle_manager_node]: Triggering transition 'ACTIVATE' (id=3)...
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [active].
+[INFO] [...] [lifecycle_manager_node]: Sensor is ACTIVE. Gathering telemetry for 4 seconds...
+[INFO] [...] [lifecycle_manager_node]: Triggering transition 'DEACTIVATE' (id=4)...
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [inactive].
+[INFO] [...] [lifecycle_manager_node]: Sensor is INACTIVE. Telemetry paused for 2 seconds...
+[INFO] [...] [lifecycle_manager_node]: Triggering transition 'CLEANUP' (id=2)...
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [unconfigured].
+[INFO] [...] [lifecycle_manager_node]: Demo finished. Sensor reset to UNCONFIGURED.
 ```
 
 #### Terminal 2 — Option B: Run C++ Lifecycle Manager
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_manager_node_cpp
+```
+*What this runs:* Runs the compiled C++ supervisor node to execute the exact same automated 4-step lifecycle sequence on Terminal 1 (run instead of Option A).
+
+*Expected Output:* Prints the C++ supervisor logs for each transition and exits cleanly:
+```text
+[INFO] [...] [lifecycle_manager_node]: LifecycleManagerNode (C++) initialized targeting '/lifecycle_sensor_node'.
+[INFO] [...] [lifecycle_manager_node]: ==================================================
+[INFO] [...] [lifecycle_manager_node]: Beginning Automated Lifecycle Demonstration (C++)
+[INFO] [...] [lifecycle_manager_node]: Initial State: [unconfigured]
+[INFO] [...] [lifecycle_manager_node]: ==================================================
+[INFO] [...] [lifecycle_manager_node]: Triggering transition 'CONFIGURE' (id=1)...
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [inactive].
+[INFO] [...] [lifecycle_manager_node]: Triggering transition 'ACTIVATE' (id=3)...
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [active].
+[INFO] [...] [lifecycle_manager_node]: Sensor is ACTIVE. Gathering telemetry for 4 seconds...
+[INFO] [...] [lifecycle_manager_node]: Triggering transition 'DEACTIVATE' (id=4)...
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [inactive].
+[INFO] [...] [lifecycle_manager_node]: Sensor is INACTIVE. Telemetry paused for 2 seconds...
+[INFO] [...] [lifecycle_manager_node]: Triggering transition 'CLEANUP' (id=2)...
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [unconfigured].
+[INFO] [...] [lifecycle_manager_node]: Demo finished. Sensor reset to UNCONFIGURED.
 ```
 
 ---
@@ -1118,7 +1387,7 @@ ros2 run ros2_learning_lifecycle lifecycle_manager_node_cpp
 
 ## 💡 Practice Questions
 
-Before viewing the full reference solutions below, attempt to solve these practice exercises independently:
+Before checking the solutions, attempt these practice exercises independently:
 
 ### Question 1: Automated Lifecycle Watchdog Manager
 Design a node (Python or C++) called `AutomatedLifecycleWatchdog` that:
@@ -1136,283 +1405,7 @@ What happens if a sensor driver fails to connect inside `on_configure()`?
 1. What value should `on_configure` return to signal failure?
 2. Which state does the lifecycle state machine transition into upon failure?
 
----
-
-## 🧩 Questions and Solutions
-
-### Question 1: Automated Lifecycle Watchdog Manager
-**Task:** Build an automated supervisor that deterministically transitions a lifecycle node through its full operational cycle.
-
-### Solution 1: Automated Lifecycle Watchdog (`solutions/automated_lifecycle_manager.py` & `.cpp`)
-
-#### Python Implementation (`solutions/automated_lifecycle_manager.py`)
-```python
-#!/usr/bin/env python3
-"""
-Solution to Lesson 09 Challenge:
-Automated Lifecycle Watchdog Manager.
-Configures and activates a target lifecycle node, monitors its health,
-and handles clean deactivation and shutdown upon completion.
-"""
-
-import time
-import rclpy
-from rclpy.node import Node
-from lifecycle_msgs.srv import ChangeState, GetState
-from lifecycle_msgs.msg import Transition
-
-
-class AutomatedLifecycleWatchdog(Node):
-    def __init__(self, target: str = 'lifecycle_sensor_node'):
-        super().__init__('automated_lifecycle_watchdog')
-        self.target = target
-        self.cli_change = self.create_client(ChangeState, f'/{self.target}/change_state')
-        self.cli_get = self.create_client(GetState, f'/{self.target}/get_state')
-
-    def transition_to(self, transition_id: int) -> bool:
-        req = ChangeState.Request()
-        req.transition.id = transition_id
-        future = self.cli_change.call_async(req)
-        rclpy.spin_until_future_complete(self, future)
-        res = future.result()
-        return res.success if res else False
-
-    def get_state(self) -> str:
-        req = GetState.Request()
-        future = self.cli_get.call_async(req)
-        rclpy.spin_until_future_complete(self, future)
-        res = future.result()
-        return res.current_state.label if res else "UNKNOWN"
-
-    def execute_managed_session(self, active_duration_sec: float = 5.0):
-        self.get_logger().info(f"Connecting to /{self.target}...")
-        self.cli_change.wait_for_service()
-
-        self.get_logger().info(f"1. Configuring node (Current: {self.get_state()})...")
-        if not self.transition_to(Transition.TRANSITION_CONFIGURE):
-            self.get_logger().error("Configuration failed!")
-            return
-
-        self.get_logger().info(f"2. Activating node (Current: {self.get_state()})...")
-        if not self.transition_to(Transition.TRANSITION_ACTIVATE):
-            self.get_logger().error("Activation failed!")
-            return
-
-        self.get_logger().info(f"3. Node is ACTIVE. Running watchdog supervision for {active_duration_sec}s...")
-        time.sleep(active_duration_sec)
-
-        self.get_logger().info("4. Gracefully deactivating...")
-        self.transition_to(Transition.TRANSITION_DEACTIVATE)
-
-        self.get_logger().info("5. Cleaning up resources...")
-        self.transition_to(Transition.TRANSITION_CLEANUP)
-
-        self.get_logger().info(f"Watchdog session concluded successfully. Final State: [{self.get_state()}].")
-
-
-def main(args=None):
-    rclpy.init(args=args)
-    watchdog = AutomatedLifecycleWatchdog()
-    watchdog.execute_managed_session(active_duration_sec=3.0)
-    watchdog.destroy_node()
-    rclpy.shutdown()
-
-
-if __name__ == '__main__':
-    main()
-```
-
-#### C++ Header (`include/ros2_learning_lifecycle/automated_lifecycle_manager.hpp`)
-```cpp
-#pragma once
-
-#include <chrono>
-#include <memory>
-#include <string>
-
-#include "rclcpp/rclcpp.hpp"
-#include "lifecycle_msgs/srv/change_state.hpp"
-#include "lifecycle_msgs/srv/get_state.hpp"
-#include "lifecycle_msgs/msg/transition.hpp"
-
-namespace ros2_learning_lifecycle
-{
-
-class AutomatedLifecycleWatchdog : public rclcpp::Node
-{
-public:
-  explicit AutomatedLifecycleWatchdog(
-    const std::string & target = "lifecycle_sensor_node",
-    const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
-  virtual ~AutomatedLifecycleWatchdog() = default;
-
-  bool transition_to(uint8_t transition_id);
-  std::string get_state();
-  void execute_managed_session(double active_duration_sec = 3.0);
-
-private:
-  std::string target_;
-  rclcpp::Client<lifecycle_msgs::srv::ChangeState>::SharedPtr cli_change_;
-  rclcpp::Client<lifecycle_msgs::srv::GetState>::SharedPtr cli_get_;
-};
-
-}  // namespace ros2_learning_lifecycle
-```
-
-#### C++ Implementation (`solutions/automated_lifecycle_manager.cpp`)
-```cpp
-/**
- * Solution to Lesson 09 Challenge:
- * Automated Lifecycle Watchdog Manager (C++).
- * Configures and activates a target lifecycle node, monitors its state,
- * and handles clean deactivation and cleanup upon completion.
- *
- * Author: Rahul Ramasamy
- */
-
-#include "ros2_learning_lifecycle/automated_lifecycle_manager.hpp"
-
-using namespace std::chrono_literals;
-
-namespace ros2_learning_lifecycle
-{
-
-AutomatedLifecycleWatchdog::AutomatedLifecycleWatchdog(
-  const std::string & target,
-  const rclcpp::NodeOptions & options)
-: Node("automated_lifecycle_watchdog", options), target_(target)
-{
-  cli_change_ = this->create_client<lifecycle_msgs::srv::ChangeState>(
-    "/" + target_ + "/change_state");
-  cli_get_ = this->create_client<lifecycle_msgs::srv::GetState>(
-    "/" + target_ + "/get_state");
-}
-
-bool AutomatedLifecycleWatchdog::transition_to(uint8_t transition_id)
-{
-  auto req = std::make_shared<lifecycle_msgs::srv::ChangeState::Request>();
-  req->transition.id = transition_id;
-  auto future = cli_change_->async_send_request(req);
-  if (rclcpp::spin_until_future_complete(this->get_node_base_interface(), future) ==
-    rclcpp::FutureReturnCode::SUCCESS)
-  {
-    return future.get()->success;
-  }
-  return false;
-}
-
-std::string AutomatedLifecycleWatchdog::get_state()
-{
-  auto req = std::make_shared<lifecycle_msgs::srv::GetState::Request>();
-  auto future = cli_get_->async_send_request(req);
-  if (rclcpp::spin_until_future_complete(this->get_node_base_interface(), future) ==
-    rclcpp::FutureReturnCode::SUCCESS)
-  {
-    return future.get()->current_state.label;
-  }
-  return "UNKNOWN";
-}
-
-void AutomatedLifecycleWatchdog::execute_managed_session(double active_duration_sec)
-{
-  RCLCPP_INFO(this->get_logger(), "Connecting to /%s...", target_.c_str());
-  if (!cli_change_->wait_for_service(5s) || !cli_get_->wait_for_service(5s)) {
-    RCLCPP_ERROR(this->get_logger(), "Lifecycle services unavailable for /%s!", target_.c_str());
-    return;
-  }
-
-  RCLCPP_INFO(this->get_logger(), "1. Configuring node (Current: %s)...", get_state().c_str());
-  if (!transition_to(lifecycle_msgs::msg::Transition::TRANSITION_CONFIGURE)) {
-    RCLCPP_ERROR(this->get_logger(), "Configuration failed!");
-    return;
-  }
-
-  RCLCPP_INFO(this->get_logger(), "2. Activating node (Current: %s)...", get_state().c_str());
-  if (!transition_to(lifecycle_msgs::msg::Transition::TRANSITION_ACTIVATE)) {
-    RCLCPP_ERROR(this->get_logger(), "Activation failed!");
-    return;
-  }
-
-  RCLCPP_INFO(
-    this->get_logger(),
-    "3. Node is ACTIVE. Running watchdog supervision for %.1fs...",
-    active_duration_sec);
-  std::this_thread::sleep_for(std::chrono::duration<double>(active_duration_sec));
-
-  RCLCPP_INFO(this->get_logger(), "4. Gracefully deactivating...");
-  transition_to(lifecycle_msgs::msg::Transition::TRANSITION_DEACTIVATE);
-
-  RCLCPP_INFO(this->get_logger(), "5. Cleaning up resources...");
-  transition_to(lifecycle_msgs::msg::Transition::TRANSITION_CLEANUP);
-
-  RCLCPP_INFO(
-    this->get_logger(),
-    "Watchdog session concluded successfully. Final State: [%s].",
-    get_state().c_str());
-}
-
-}  // namespace ros2_learning_lifecycle
-
-int main(int argc, char ** argv)
-{
-  rclcpp::init(argc, argv);
-  auto watchdog = std::make_shared<ros2_learning_lifecycle::AutomatedLifecycleWatchdog>();
-  watchdog->execute_managed_session(3.0);
-  rclcpp::shutdown();
-  return 0;
-}
-```
-
-#### Testing the Solution:
-
-##### Option 1: Run Python Watchdog Solution
-- **Terminal 1 (Python Sensor Node):**
-  ```bash
-  source /opt/ros/humble/setup.bash
-  source ~/ros2_basics_ws/install/setup.bash
-  ros2 run ros2_learning_lifecycle lifecycle_sensor_node
-  ```
-- **Terminal 2 (Python Automated Watchdog):**
-  ```bash
-  source /opt/ros/humble/setup.bash
-  source ~/ros2_basics_ws/install/setup.bash
-  ros2 run ros2_learning_lifecycle automated_lifecycle_manager_py
-  ```
-
-##### Option 2: Run C++ Watchdog Solution
-- **Terminal 1 (C++ Sensor Node):**
-  ```bash
-  source /opt/ros/humble/setup.bash
-  source ~/ros2_basics_ws/install/setup.bash
-  ros2 run ros2_learning_lifecycle lifecycle_sensor_node_cpp
-  ```
-- **Terminal 2 (C++ Automated Watchdog):**
-  ```bash
-  source /opt/ros/humble/setup.bash
-  source ~/ros2_basics_ws/install/setup.bash
-  ros2 run ros2_learning_lifecycle automated_lifecycle_manager_cpp
-  ```
-- **Expected Terminal 2 Output:**
-  ```text
-  [INFO] [automated_lifecycle_watchdog]: Connecting to /lifecycle_sensor_node...
-  [INFO] [automated_lifecycle_watchdog]: 1. Configuring node (Current: unconfigured)...
-  [INFO] [automated_lifecycle_watchdog]: 2. Activating node (Current: inactive)...
-  [INFO] [automated_lifecycle_watchdog]: 3. Node is ACTIVE. Running watchdog supervision for 3.0s...
-  [INFO] [automated_lifecycle_watchdog]: 4. Gracefully deactivating...
-  [INFO] [automated_lifecycle_watchdog]: 5. Cleaning up resources...
-  [INFO] [automated_lifecycle_watchdog]: Watchdog session concluded successfully. Final State: [unconfigured].
-  ```
-
----
-
-### Question 2: Handling Hardware Failure during Configuration
-**Answer:**
-1. To signal configuration failure:
-   - In **Python**: return `TransitionCallbackReturn.FAILURE` or `TransitionCallbackReturn.ERROR`.
-   - In **C++**: return `CallbackReturn::FAILURE` or `CallbackReturn::ERROR`.
-2. State Transition:
-   - Returning `FAILURE` causes the node to safely transition back to `unconfigured`.
-   - Returning `ERROR` invokes `on_error()` and transitions the node to `errorprocessing`, and if unresolved, to `finalized`.
+> 💡 **Solutions & Run Commands:** See [solutions/README.md](solutions/README.md) for complete Python & C++ `AutomatedLifecycleWatchdog` code, build steps, run commands, and Question 2 answers.
 
 ---
 

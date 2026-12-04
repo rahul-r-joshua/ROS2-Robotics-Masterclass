@@ -2,6 +2,9 @@
 # ==============================================================================
 # ROS 2 Robotics Learning Lab — Dependency & ROS 2 Installation Script
 # Author: Rahul Ramasamy
+# Email: rahul.r.joshua123@gmail.com
+# GitHub: https://github.com/rahul-r-joshua
+# Portfolio: https://rahul-r-joshua.github.io/portfolio/
 # Safe, non-destructive installer and validator for Ubuntu 22.04 / ROS 2 Humble.
 # ==============================================================================
 set -euo pipefail
@@ -99,9 +102,10 @@ for pkg in "${OPTIONAL_PACKAGES[@]}"; do
     fi
 done
 
+WS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 echo ""
 echo "============================================================"
 echo "Dependency verification complete! Environment is ready."
-echo "Workspace: ~/ros2_basics_ws"
+echo "Workspace: $WS_DIR"
 echo "To build packages, run: ./scripts/build_all.sh"
 echo "============================================================"

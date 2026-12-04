@@ -4,9 +4,15 @@ Solution to Lesson 02 Challenge:
 Velocity Safety Filter Node.
 Subscribes to '/robot/cmd_vel', limits linear and angular speed,
 and republishes safe commands to '/robot/safe_cmd_vel'.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
 
@@ -67,7 +73,7 @@ def main(args=None):
     node = VelocityFilterNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         node.get_logger().info("Filter node stopped.")
     finally:
         node.destroy_node()

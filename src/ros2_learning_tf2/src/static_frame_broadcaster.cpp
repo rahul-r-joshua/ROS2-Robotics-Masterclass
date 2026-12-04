@@ -1,7 +1,10 @@
 /**
  * @file static_frame_broadcaster.cpp
  * @brief Lesson 07: Static Frame Broadcaster in C++
- * @author Rahul Ramasamy
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
 
 #include "ros2_learning_tf2/static_frame_broadcaster.hpp"

@@ -2,11 +2,17 @@
 """
 Solution to Lesson 05 Challenge:
 Strict Limits Robot Node with Emergency Stop interlock parameter.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from rcl_interfaces.msg import ParameterDescriptor, SetParametersResult, ParameterType
+from rcl_interfaces.msg import SetParametersResult
 
 
 class StrictLimitsRobotNode(Node):
@@ -39,23 +45,45 @@ class StrictLimitsRobotNode(Node):
 
     def _validate_params(self, params):
         result = SetParametersResult(successful=True)
+        next_e_stop = self.e_stop
+        next_max_speed = self.max_speed
+        next_enabled = self.enabled
+        next_robot_name = self.robot_name
+
         for p in params:
             if p.name == 'emergency_stop_triggered':
-                self.e_stop = p.value
-                if self.e_stop:
-                    self.enabled = False
-                    self.max_speed = 0.0
-                    self.get_logger().error("EMERGENCY STOP TRIGGERED! Disabling robot immediately.")
+                next_e_stop = p.value
+            elif p.name == 'enabled':
+                next_enabled = p.value
+            elif p.name == 'robot_name':
+                next_robot_name = p.value
             elif p.name == 'max_speed':
-                if self.e_stop and p.value > 0.0:
-                    result.successful = False
-                    result.reason = "Cannot increase speed while Emergency Stop is active!"
-                    return result
                 if p.value < 0.0 or p.value > 2.0:
                     result.successful = False
                     result.reason = "Strict limit exceeded: speed must be between 0.0 and 2.0 m/s."
                     return result
-                self.max_speed = p.value
+                next_max_speed = p.value
+
+        if next_e_stop and next_max_speed > 0.0:
+            # Triggering E-Stop forces speed to 0; reject explicit speed increases while E-Stop stays active
+            if any(p.name == 'max_speed' for p in params):
+                result.successful = False
+                result.reason = "Cannot increase speed while Emergency Stop is active!"
+                return result
+        if next_e_stop and next_enabled and any(p.name == 'enabled' for p in params):
+            result.successful = False
+            result.reason = "Cannot enable robot while Emergency Stop is active!"
+            return result
+
+        self.e_stop = next_e_stop
+        self.robot_name = next_robot_name
+        if self.e_stop:
+            self.enabled = False
+            self.max_speed = 0.0
+            self.get_logger().error("EMERGENCY STOP TRIGGERED! Disabling robot immediately.")
+        else:
+            self.enabled = next_enabled
+            self.max_speed = next_max_speed
         return result
 
 
@@ -64,7 +92,7 @@ def main(args=None):
     node = StrictLimitsRobotNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()

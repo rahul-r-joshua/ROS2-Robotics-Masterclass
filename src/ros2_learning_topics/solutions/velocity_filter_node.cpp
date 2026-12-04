@@ -1,7 +1,10 @@
 /**
  * @file velocity_filter_node.cpp
  * @brief Solution to Lesson 02 Challenge: Velocity Safety Filter in C++
- * @author Rahul Ramasamy
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
 
 #include "ros2_learning_topics/velocity_filter_node.hpp"
@@ -11,7 +14,7 @@ namespace ros2_learning_topics
 {
 
 VelocityFilterNode::VelocityFilterNode(double max_linear, double max_angular)
-: Node("velocity_filter_node"),
+: Node("velocity_filter_node_cpp"),
   max_linear_speed_(max_linear),
   max_angular_speed_(max_angular)
 {

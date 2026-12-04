@@ -2,6 +2,11 @@
 """
 Lesson 02: Virtual Robot Velocity Publisher
 Publishes geometry_msgs/msg/Twist commands to control simulated robot velocity.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import math
@@ -36,7 +41,7 @@ class VelocityPublisher(Node):
 
         self.publisher_.publish(cmd)
         self.get_logger().info(
-            f"Sent /robot/cmd_vel -> Linear X: {cmd.linear.x:.2f} m/s, Angular Z: {cmd.angular.z:.2f} rad/s"
+            f"Sent {self.topic} -> Linear X: {cmd.linear.x:.2f} m/s, Angular Z: {cmd.angular.z:.2f} rad/s"
         )
 
 

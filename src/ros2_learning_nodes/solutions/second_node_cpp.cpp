@@ -1,3 +1,10 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 // Copyright 2026 Rahul Ramasamy
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -37,7 +44,7 @@ private:
     reading_count_++;
     RCLCPP_INFO(
       this->get_logger(),
-      "[sensor_monitor_node_cpp] Sensor check cycle #%ld - Status: HEALTHY",
+      "[sensor_monitor_node_cpp] Sensor check cycle #%zu - Status: HEALTHY",
       reading_count_);
   }
 

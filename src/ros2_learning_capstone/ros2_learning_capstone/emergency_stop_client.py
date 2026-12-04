@@ -2,12 +2,18 @@
 """
 Lesson 10 Capstone: Emergency Stop & Recovery Client Utility
 Calls /robot/set_mode with EMERGENCY_STOP or RESET to manage robot safety.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import sys
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.utilities import remove_ros_args
 from ros2_learning_interfaces.srv import SetRobotMode
 
 
@@ -24,8 +30,8 @@ class EmergencyStopClient(Node):
         req = SetRobotMode.Request()
         req.mode = cmd
         future = self.cli.call_async(req)
-        rclpy.spin_until_future_complete(self, future)
-        res = future.result()
+        rclpy.spin_until_future_complete(self, future, timeout_sec=5.0)
+        res = future.result() if future.done() else None
         if res and res.success:
             if cmd.upper() == 'EMERGENCY_STOP':
                 self.get_logger().error(f"[E-STOP TRIGGERED] {res.message}")
@@ -38,7 +44,8 @@ class EmergencyStopClient(Node):
 def main(args=None):
     rclpy.init(args=args)
     client = EmergencyStopClient()
-    cmd = sys.argv[1] if len(sys.argv) > 1 else 'EMERGENCY_STOP'
+    cli_args = remove_ros_args(sys.argv)
+    cmd = cli_args[1] if len(cli_args) > 1 else 'EMERGENCY_STOP'
     try:
         client.trigger(cmd)
     except (KeyboardInterrupt, ExternalShutdownException):

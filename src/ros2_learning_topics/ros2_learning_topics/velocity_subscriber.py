@@ -2,6 +2,11 @@
 """
 Lesson 02: Virtual Robot Velocity Subscriber
 Subscribes to '/robot/cmd_vel' and computes telemetry statistics.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
 import rclpy

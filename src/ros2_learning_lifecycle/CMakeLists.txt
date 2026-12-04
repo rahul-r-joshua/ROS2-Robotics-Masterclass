@@ -1,3 +1,8 @@
+# Author: Rahul Ramasamy
+# Email: rahul.r.joshua123@gmail.com
+# GitHub: https://github.com/rahul-r-joshua
+# Portfolio: https://rahul-r-joshua.github.io/portfolio/
+
 cmake_minimum_required(VERSION 3.8)
 project(ros2_learning_lifecycle)
 
@@ -69,7 +74,6 @@ ament_target_dependencies(lifecycle_sensor_node_cpp
 add_executable(lifecycle_manager_node_cpp src/lifecycle_manager_node.cpp)
 ament_target_dependencies(lifecycle_manager_node_cpp
   rclcpp
-  std_msgs
   lifecycle_msgs
 )
 
@@ -85,7 +89,6 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/solutions/automated_lifecycle_manager.cpp
   add_executable(automated_lifecycle_manager_cpp solutions/automated_lifecycle_manager.cpp)
   ament_target_dependencies(automated_lifecycle_manager_cpp
     rclcpp
-    std_msgs
     lifecycle_msgs
   )
   install(TARGETS

@@ -2,9 +2,13 @@
 """
 Solution to Lesson 03 Challenge:
 Automated Safe Mode Client that validates state transitions and handles invalid commands.
+
+Author: Rahul Ramasamy
+Email: rahul.r.joshua123@gmail.com
+GitHub: https://github.com/rahul-r-joshua
+Portfolio: https://rahul-r-joshua.github.io/portfolio/
 """
 
-import time
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -45,38 +49,34 @@ class SafeModeSequenceClient(Node):
         rclpy.spin_until_future_complete(self, future)
         return future.result()
 
+    def _log_step(self, label: str, res):
+        if res is None:
+            self.get_logger().error(f"    {label} failed (no response).")
+            return False
+        self.get_logger().info(f"    Result: {res.message}")
+        return True
+
     def run_sequence(self):
         self.get_logger().info("Starting automated state machine verification sequence...")
 
-        # Step 1: RESET
-        self.get_logger().info("--> Step 1: Sending RESET...")
-        res = self.call_trigger(self.cli_reset)
-        self.get_logger().info(f"    Result: {res.message}")
-
-        # Step 2: START
-        self.get_logger().info("--> Step 2: Sending START (True)...")
-        res = self.call_set_mode(True)
-        self.get_logger().info(f"    Result: {res.message}")
-
-        # Step 3: PAUSE
-        self.get_logger().info("--> Step 3: Sending PAUSE...")
-        res = self.call_trigger(self.cli_pause)
-        self.get_logger().info(f"    Result: {res.message}")
-
-        # Step 4: RESUME
-        self.get_logger().info("--> Step 4: Sending RESUME...")
-        res = self.call_trigger(self.cli_resume)
-        self.get_logger().info(f"    Result: {res.message}")
-
-        # Step 5: STOP
-        self.get_logger().info("--> Step 5: Sending STOP (False)...")
-        res = self.call_set_mode(False)
-        self.get_logger().info(f"    Result: {res.message}")
+        steps = [
+            ("--> Step 1: Sending RESET...", lambda: self.call_trigger(self.cli_reset)),
+            ("--> Step 2: Sending START (True)...", lambda: self.call_set_mode(True)),
+            ("--> Step 3: Sending PAUSE...", lambda: self.call_trigger(self.cli_pause)),
+            ("--> Step 4: Sending RESUME...", lambda: self.call_trigger(self.cli_resume)),
+            ("--> Step 5: Sending STOP (False)...", lambda: self.call_set_mode(False)),
+        ]
+        for label, action in steps:
+            self.get_logger().info(label)
+            if not self._log_step(label, action()):
+                return
 
         # Step 6: Test Invalid Direct START from STOPPED
         self.get_logger().info("--> Step 6: Testing defensive error handling (START from STOPPED)...")
         res = self.call_set_mode(True)
-        if not res.success:
+        if res is None:
+            self.get_logger().error("    [FAILED] No response received for invalid transition test.")
+        elif not res.success:
             self.get_logger().info(f"    [PASSED] Server correctly rejected invalid transition: {res.message}")
         else:
             self.get_logger().error("    [FAILED] Server erroneously accepted invalid transition!")

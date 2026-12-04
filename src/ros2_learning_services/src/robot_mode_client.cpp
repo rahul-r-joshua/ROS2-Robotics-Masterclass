@@ -1,3 +1,10 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -21,7 +28,8 @@ RobotModeClient::RobotModeClient()
 bool RobotModeClient::send_command(const std::string & command_in)
 {
   std::string command = command_in;
-  std::transform(command.begin(), command.end(), command.begin(), ::toupper);
+  std::transform(command.begin(), command.end(), command.begin(),
+    [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
 
   RCLCPP_INFO(this->get_logger(), "Sending command (C++): %s", command.c_str());
 
@@ -76,7 +84,7 @@ int main(int argc, char ** argv)
   rclcpp::init(argc, argv);
   std::string command = (argc >= 2) ? argv[1] : "START";
   auto client = std::make_shared<ros2_learning_services::RobotModeClient>();
-  client->send_command(command);
+  bool ok = client->send_command(command);
   rclcpp::shutdown();
-  return 0;
+  return ok ? 0 : 1;
 }

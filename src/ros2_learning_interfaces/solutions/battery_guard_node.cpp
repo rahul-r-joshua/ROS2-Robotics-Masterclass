@@ -5,6 +5,9 @@
  * to switch to 'CHARGING' when battery drops below 15.0%.
  *
  * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
  */
 
 #include "ros2_learning_interfaces/battery_guard_node.hpp"
@@ -38,7 +41,7 @@ void BatteryGuardNode::status_callback(const ros2_learning_interfaces::msg::Robo
 
 void BatteryGuardNode::request_charge_mode()
 {
-  if (!client_->wait_for_service(std::chrono::seconds(2))) {
+  if (!client_->service_is_ready()) {
     RCLCPP_ERROR(this->get_logger(), "Mode service not available to trigger charging!");
     return;
   }
@@ -51,9 +54,10 @@ void BatteryGuardNode::request_charge_mode()
     request,
     [this](rclcpp::Client<ros2_learning_interfaces::srv::SetRobotMode>::SharedFuture future) {
       auto response = future.get();
-      if (response->success) {
+      if (response && response->success) {
         RCLCPP_INFO(this->get_logger(), "Mode change confirmed: %s", response->message.c_str());
       } else {
+        charge_requested_ = false;
         RCLCPP_ERROR(this->get_logger(), "Failed to transition robot into CHARGING mode!");
       }
     });

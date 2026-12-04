@@ -1,3 +1,10 @@
+/**
+ * Author: Rahul Ramasamy
+ * Email: rahul.r.joshua123@gmail.com
+ * GitHub: https://github.com/rahul-r-joshua
+ * Portfolio: https://rahul-r-joshua.github.io/portfolio/
+ */
+
 #include "ros2_learning_services/safe_mode_client.hpp"
 
 using namespace std::chrono_literals;
@@ -33,6 +40,9 @@ void SafeModeSequenceClient::run_sequence()
   auto fut_reset = cli_reset_->async_send_request(req_reset);
   if (rclcpp::spin_until_future_complete(this->get_node_base_interface(), fut_reset) == rclcpp::FutureReturnCode::SUCCESS) {
     RCLCPP_INFO(this->get_logger(), "    Result: %s", fut_reset.get()->message.c_str());
+  } else {
+    RCLCPP_ERROR(this->get_logger(), "    RESET service call failed.");
+    return;
   }
 
   // Step 2: START
@@ -42,6 +52,9 @@ void SafeModeSequenceClient::run_sequence()
   auto fut_start = cli_set_mode_->async_send_request(req_start);
   if (rclcpp::spin_until_future_complete(this->get_node_base_interface(), fut_start) == rclcpp::FutureReturnCode::SUCCESS) {
     RCLCPP_INFO(this->get_logger(), "    Result: %s", fut_start.get()->message.c_str());
+  } else {
+    RCLCPP_ERROR(this->get_logger(), "    START service call failed.");
+    return;
   }
 
   // Step 3: PAUSE
@@ -50,6 +63,9 @@ void SafeModeSequenceClient::run_sequence()
   auto fut_pause = cli_pause_->async_send_request(req_pause);
   if (rclcpp::spin_until_future_complete(this->get_node_base_interface(), fut_pause) == rclcpp::FutureReturnCode::SUCCESS) {
     RCLCPP_INFO(this->get_logger(), "    Result: %s", fut_pause.get()->message.c_str());
+  } else {
+    RCLCPP_ERROR(this->get_logger(), "    PAUSE service call failed.");
+    return;
   }
 
   // Step 4: RESUME
@@ -58,6 +74,9 @@ void SafeModeSequenceClient::run_sequence()
   auto fut_resume = cli_resume_->async_send_request(req_resume);
   if (rclcpp::spin_until_future_complete(this->get_node_base_interface(), fut_resume) == rclcpp::FutureReturnCode::SUCCESS) {
     RCLCPP_INFO(this->get_logger(), "    Result: %s", fut_resume.get()->message.c_str());
+  } else {
+    RCLCPP_ERROR(this->get_logger(), "    RESUME service call failed.");
+    return;
   }
 
   // Step 5: STOP
@@ -67,6 +86,9 @@ void SafeModeSequenceClient::run_sequence()
   auto fut_stop = cli_set_mode_->async_send_request(req_stop);
   if (rclcpp::spin_until_future_complete(this->get_node_base_interface(), fut_stop) == rclcpp::FutureReturnCode::SUCCESS) {
     RCLCPP_INFO(this->get_logger(), "    Result: %s", fut_stop.get()->message.c_str());
+  } else {
+    RCLCPP_ERROR(this->get_logger(), "    STOP service call failed.");
+    return;
   }
 
   // Step 6: Test Invalid Direct START from STOPPED
@@ -81,6 +103,8 @@ void SafeModeSequenceClient::run_sequence()
     } else {
       RCLCPP_ERROR(this->get_logger(), "    [FAILED] Server erroneously accepted invalid transition!");
     }
+  } else {
+    RCLCPP_ERROR(this->get_logger(), "    Invalid transition test service call failed.");
   }
 }
 

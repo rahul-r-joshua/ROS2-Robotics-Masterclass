@@ -30,7 +30,7 @@ Rather than leaping into complex physics simulators or opaque navigation stacks,
 - **ROS 2 Distribution:** ROS 2 Humble Hawksbill (LTS)
 - **Python Version:** Python 3.10.12
 - **C++ Standard:** C++17 (`gcc` / `g++` 11.4)
-- **Build System:** `colcon` with `ament_cmake` & `setuptools`
+- **Build System:** `colcon` with `ament_cmake` & `ament_cmake_python`
 - **Verification Status:** Live end-to-end multi-process verification passing 100% via `python3 scripts/verify_all_lessons.py`
 
 ---
@@ -226,7 +226,6 @@ In ROS 2, nodes run as independent processes that communicate across a software 
 ### Terminal Rules:
 1. **Always Source Underlay and Overlay:** Every new terminal tab or window must run:
    ```bash
-   source /opt/ros/humble/setup.bash
    source ~/ros2_basics_ws/install/setup.bash
    ```
 2. **Do Not Terminate Terminal 1 Prematurely:** A publisher or service server must remain running in Terminal 1 for Terminal 2 to communicate with it.
@@ -236,22 +235,26 @@ In ROS 2, nodes run as independent processes that communicate across a software 
 
 ## 🧩 C++ vs. Python Architecture Comparison
 
-The curriculum provides both Python (`rclpy`) and C++ (`rclcpp`) implementations side-by-side using the modern `include/<package>/*.hpp` and `src/*.cpp` directory structure:
+The curriculum provides both Python (`rclpy`) and C++ (`rclcpp`) implementations side-by-side in unified hybrid `ament_cmake` + `ament_cmake_python` packages using `include/<package>/*.hpp` and `src/*.cpp`:
 
-| Architectural Concept | Python (`ament_python`) | C++ (`ament_cmake`) |
+| Architectural Concept | Python (`ament_cmake_python`) | C++ (`ament_cmake`) |
 | :--- | :--- | :--- |
-| **Package Definition** | `package.xml` + `setup.py` + `setup.cfg` | `package.xml` + `CMakeLists.txt` |
+| **Package Definition** | `package.xml` + `CMakeLists.txt` (`ament_python_install_package`) | `package.xml` + `CMakeLists.txt` |
 | **Source Directory** | `package_name/` (Python module) | `src/` (implementation) + `include/` (headers) |
 | **Compilation Model** | Bytecode interpreted via Python 3 | Native ELF binary compiled via `g++` |
 | **Base Node Class** | `rclpy.node.Node` | `rclcpp::Node` |
 | **Memory Management** | Python Garbage Collector | Smart pointers (`std::shared_ptr`, `std::unique_ptr`) |
-| **Execution Entry Point** | `entry_points` in `setup.py` | `add_executable()` in `CMakeLists.txt` |
+| **Execution Entry Point** | `install(PROGRAMS ...)` in `CMakeLists.txt` | `add_executable()` in `CMakeLists.txt` |
 
 ---
 
 ## 📚 Lesson Run Commands (Quick Reference & Step-by-Step Hands-On)
 
 Every command below is isolated in its own dedicated code block. Clicking the copy button copies exactly one single command:
+
+> [!TIP] Running Ready-Made Code vs. Coding Lessons 01–10 From Scratch
+> - **To run & test every lesson immediately:** Use the commands below directly on your built `~/ros2_basics_ws` workspace. Always press **`Ctrl+C`** to stop the current lesson before starting the next (or isolate concurrent lessons with separate `export ROS_DOMAIN_ID=<n>` values).
+> - **To rebuild Lessons 01–10 yourself from scratch without overlap:** Follow **Step 0** in [`ros2_learning_nodes/README.md`](ros2_learning_nodes/README.md) first (`bash scripts/clean_build.sh`, rename `src/` to `src_backup/` with `touch src_backup/COLCON_IGNORE`, recreate empty `src/`, and open a fresh terminal).
 
 <a id="lesson-01--workspace--nodes-ros2_learning_nodes"></a>
 ### Lesson 01 — Workspace & Nodes (`ros2_learning_nodes`)
@@ -267,75 +270,115 @@ Every command below is isolated in its own dedicated code block. Clicking the co
 
 #### Terminal 1 — Option A: Run Python Node
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_nodes hello_node
+```
+*What this runs:* Starts the Python `/hello_node` executable, which greets the user and prints a periodic 1 Hz heartbeat log.
+
+*Expected Output:*
+```text
+[INFO] [...] [hello_node]: Hello Rahul! Welcome to ROS 2 Robotics Learning Lab.
+[INFO] [...] [hello_node]: Heartbeat interval set to 1.0 second(s).
+[INFO] [...] [hello_node]: Heartbeat #1 - ROS 2 is running smoothly.
+[INFO] [...] [hello_node]: Heartbeat #2 - ROS 2 is running smoothly.
 ```
 
 #### Terminal 1 — Option B: Run C++ Node
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_nodes hello_node_cpp
+```
+*What this runs:* Starts the compiled C++ `/hello_node_cpp` executable with the same 1 Hz heartbeat timer (run either Option A or Option B).
+
+*Expected Output:*
+```text
+[INFO] [...] [hello_node_cpp]: Hello Rahul! Welcome to ROS 2 Robotics Learning Lab (C++).
+[INFO] [...] [hello_node_cpp]: Heartbeat interval set to 1000 ms.
+[INFO] [...] [hello_node_cpp]: Spinning C++ hello_node... Press Ctrl+C to stop.
+[INFO] [...] [hello_node_cpp]: Heartbeat #1 - ROS 2 is running smoothly.
 ```
 
 #### Terminal 2 — List Active Nodes
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 node list
+```
+*What this checks:* Queries the active ROS 2 computation graph to confirm the node from Terminal 1 is visible.
+
+*Expected Output:* Prints `/hello_node` (if Option A is running) or `/hello_node_cpp` (if Option B is running):
+```text
+/hello_node
 ```
 
 #### Terminal 3 — Option A: Inspect Python Node Info
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 node info /hello_node
+```
+*What this checks:* Inspects the publishers, subscribers, and parameter services exposed by the running Python `/hello_node`.
+
+*Expected Output:*
+```text
+/hello_node
+  Subscribers:
+
+  Publishers:
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+  Service Servers:
+    /hello_node/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    ...
 ```
 
 #### Terminal 3 — Option B: Inspect C++ Node Info
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 node info /hello_node_cpp
 ```
+*What this checks:* Inspects the publishers, subscribers, and parameter services exposed by the running C++ `/hello_node_cpp`.
 
-#### Additional: Companion & Solution Executables (Multi-Node Demonstration)
+*Expected Output:*
+```text
+/hello_node_cpp
+  Subscribers:
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+  Publishers:
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /rosout: rcl_interfaces/msg/Log
+  Service Servers:
+    /hello_node_cpp/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    ...
+```
+
+#### Additional: Companion Executables (Multi-Node Demonstration)
 
 ##### Terminal 1 — Option A: Run Companion Node (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_nodes companion_node
+```
+*What this runs:* Starts a second Python node (`/companion_node`) that logs a periodic tick every 2 seconds.
+
+*Expected Output:*
+```text
+[INFO] [...] [companion_node]: Hello from companion node 'companion_node'!
+[INFO] [...] [companion_node]: [companion_node] Companion tick #1
 ```
 
 ##### Terminal 1 — Option B: Run Companion Node (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_nodes companion_node_cpp
 ```
+*What this runs:* Starts the C++ companion node (`/companion_node_cpp`) logging a periodic tick every 2 seconds.
 
-##### Terminal 2 — Run Second Node Solution (Python)
-```bash
-source /opt/ros/humble/setup.bash
-source ~/ros2_basics_ws/install/setup.bash
-ros2 run ros2_learning_nodes second_node
+*Expected Output:*
+```text
+[INFO] [...] [companion_node_cpp]: Hello from companion node 'companion_node_cpp'!
+[INFO] [...] [companion_node_cpp]: [companion_node_cpp] Companion tick #1
 ```
 
-##### Terminal 2 — Run Second Node Solution via Direct Python Script
-```bash
-source /opt/ros/humble/setup.bash
-source ~/ros2_basics_ws/install/setup.bash
-python3 ~/ros2_basics_ws/src/ros2_learning_nodes/solutions/second_node.py
-```
-
-##### Terminal 2 — Run Second Node Solution (C++)
-```bash
-source /opt/ros/humble/setup.bash
-source ~/ros2_basics_ws/install/setup.bash
-ros2 run ros2_learning_nodes second_node_cpp
-```
+> 💡 **Challenge Solutions (`second_node`):** See [ros2_learning_nodes/solutions/README.md](ros2_learning_nodes/solutions/README.md) for Python and C++ solution code and execution commands.
 
 ---
 
@@ -354,37 +397,76 @@ ros2 run ros2_learning_nodes second_node_cpp
 
 #### Terminal 1 — Option A: Publish Velocity Commands (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_topics velocity_publisher
+```
+*What this runs:* Starts the Python velocity publisher streaming `geometry_msgs/msg/Twist` commands onto `/robot/cmd_vel` at 5.0 Hz.
+
+*Expected Output:*
+```text
+[INFO] [...] [velocity_publisher]: VelocityPublisher active on '/robot/cmd_vel' at 5.0 Hz.
+[INFO] [...] [velocity_publisher]: Sent /robot/cmd_vel -> Linear X: 0.52 m/s, Angular Z: 0.30 rad/s
+[INFO] [...] [velocity_publisher]: Sent /robot/cmd_vel -> Linear X: 0.54 m/s, Angular Z: 0.29 rad/s
 ```
 
 #### Terminal 1 — Option B: Publish Velocity Commands (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_topics velocity_publisher_cpp
+```
+*What this runs:* Starts the C++ velocity publisher streaming identical `Twist` commands onto `/robot/cmd_vel` at 5.0 Hz.
+
+*Expected Output:*
+```text
+[INFO] [...] [velocity_publisher_cpp]: VelocityPublisher (C++) active on '/robot/cmd_vel' at 5.0 Hz.
+[INFO] [...] [velocity_publisher_cpp]: Sent /robot/cmd_vel (C++) -> Linear X: 0.52 m/s, Angular Z: 0.30 rad/s
+[INFO] [...] [velocity_publisher_cpp]: Sent /robot/cmd_vel (C++) -> Linear X: 0.54 m/s, Angular Z: 0.29 rad/s
 ```
 
 #### Terminal 2 — Option A: Run Velocity Subscriber (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_topics velocity_subscriber
+```
+*What this runs:* Subscribes to `/robot/cmd_vel` in Python and prints each received linear and angular velocity sample.
+
+*Expected Output:*
+```text
+[INFO] [...] [velocity_subscriber]: VelocitySubscriber waiting for commands on '/robot/cmd_vel'...
+[INFO] [...] [velocity_subscriber]: [ROBOT SPEED] Linear: 0.52 m/s | Angular: 0.30 rad/s (Sample #1)
 ```
 
 #### Terminal 2 — Option B: Run Velocity Subscriber (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_topics velocity_subscriber_cpp
+```
+*What this runs:* Subscribes to `/robot/cmd_vel` in C++ and logs each received velocity command sample.
+
+*Expected Output:*
+```text
+[INFO] [...] [velocity_subscriber_cpp]: VelocitySubscriber (C++) waiting for commands on '/robot/cmd_vel'...
+[INFO] [...] [velocity_subscriber_cpp]: [ROBOT SPEED C++] Linear: 0.52 m/s | Angular: 0.30 rad/s (Sample #1)
 ```
 
 #### Terminal 3 — Echo Topic Messages
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 topic echo /robot/cmd_vel
+```
+*What this checks:* Inspects live raw `geometry_msgs/msg/Twist` messages flowing over `/robot/cmd_vel` directly from the CLI. Press `Ctrl+C` to stop.
+
+*Expected Output:*
+```text
+linear:
+  x: 0.6566653819254967
+  y: 0.0
+  z: 0.0
+angular:
+  x: 0.0
+  y: 0.0
+  z: 0.18648299048119932
+---
 ```
 
 ---
@@ -408,88 +490,167 @@ ros2 topic echo /robot/cmd_vel
 
 #### Terminal 1 — Option A: Start Robot Mode Service (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_services robot_mode_service
+```
+*What this runs:* Starts the Python state-machine service server in `[IDLE]` and advertises `/robot/set_run_mode`, `/robot/pause_mode`, `/robot/resume_mode`, and `/robot/reset_mode`.
+
+*Expected Output:*
+```text
+[INFO] [...] [robot_mode_service]: RobotModeServer initialized. Current state: [IDLE]
+[INFO] [...] [robot_mode_service]: Services available: /robot/set_run_mode, /robot/pause_mode, /robot/resume_mode, /robot/reset_mode
 ```
 
 #### Terminal 1 — Option B: Start Robot Mode Service (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_services robot_mode_service_cpp
+```
+*What this runs:* Starts the C++ state-machine service server in `[IDLE]` (run either Option A or Option B).
+
+*Expected Output:*
+```text
+[INFO] [...] [robot_mode_service_cpp]: RobotModeServer (C++) initialized. Current state: [IDLE]
 ```
 
 #### Terminal 2 — Option A: Send Mode Transition via Python Client
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_services robot_mode_client start
 ```
+*What this runs:* Sends a `start` request from the Python client to transition the server in Terminal 1 from `IDLE` to `RUNNING`.
 
-#### Terminal 2 — Option B: Send Mode Transition via C++ Client
+*Expected Output:*
+```text
+[INFO] [...] [robot_mode_client]: [SUCCESS] Response: Transition successful. State is now [RUNNING].
+```
+
+#### Terminal 2 — Option B: Send Mode Transition via C++ Client *(run Option A `start` first so the robot is `RUNNING`)*
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_services robot_mode_client_cpp pause
+```
+*What this runs:* Sends a `pause` request from the C++ client while the server is in `RUNNING`, transitioning it to `PAUSED`.
+
+*Expected Output:*
+```text
+[INFO] [...] [robot_mode_client_cpp]: Sending command (C++): PAUSE
+[INFO] [...] [robot_mode_client_cpp]: [RESPONSE] Success: True | Message: Robot mission PAUSED.
 ```
 
 #### Terminal 3 — Step A: List Active Services
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 service list
+```
+*What this checks:* Lists every active ROS 2 service endpoint advertised by the running mode server.
+
+*Expected Output:*
+```text
+/robot/pause_mode
+/robot/reset_mode
+/robot/resume_mode
+/robot/set_mode
+/robot/set_run_mode
+...
 ```
 
 #### Terminal 3 — Step B: Option 1 — Call Run Mode Service via CLI
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 service call /robot/set_run_mode example_interfaces/srv/SetBool "{data: true}"
+```
+*What this runs:* Calls `/robot/set_run_mode` directly from the CLI to transition the robot into `RUNNING` (if currently `IDLE` or `PAUSED`).
+
+*Expected Output:*
+```text
+requester: making request: example_interfaces.srv.SetBool_Request(data=True)
+
+response:
+example_interfaces.srv.SetBool_Response(success=True, message='Transition successful. State is now [RUNNING].')
 ```
 
 #### Terminal 3 — Step B: Option 2 — Call Mode Alias Service via CLI
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 service call /robot/set_mode example_interfaces/srv/SetBool "{data: true}"
+```
+*What this runs:* Calls the `/robot/set_mode` alias service; if the robot is already `RUNNING` from Step B Option 1, the server defensively rejects the redundant transition.
+
+*Expected Output:* Returns `success=True` when transitioning from `IDLE`/`PAUSED`, or defensive rejection if already `RUNNING`:
+```text
+requester: making request: example_interfaces.srv.SetBool_Request(data=True)
+
+response:
+example_interfaces.srv.SetBool_Response(success=False, message='Robot is already in [RUNNING] state.')
 ```
 
 #### Additional: AddTwoInts Calculator Service (Python & C++)
 
 ##### Terminal 1 — Option A: Run Calculator Server (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_services calculator_server
+```
+*What this runs:* Starts the Python `/add_two_ints` service server and waits for integer addition requests.
+
+*Expected Output:*
+```text
+[INFO] [...] [calculator_server]: Calculator Service Server ready on service 'add_two_ints'.
 ```
 
 ##### Terminal 1 — Option B: Run Calculator Server (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_services calculator_server_cpp
+```
+*What this runs:* Starts the C++ `/add_two_ints` service server (run either Option A or Option B).
+
+*Expected Output:*
+```text
+[INFO] [...] [calculator_server_cpp]: Calculator Service Server (C++) ready on 'add_two_ints'.
 ```
 
 ##### Terminal 2 — Option A: Call Calculator Client (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_services calculator_client 20 22
+```
+*What this runs:* Sends `a=20, b=22` to `/add_two_ints` from Python and prints the returned sum.
+
+*Expected Output:*
+```text
+[INFO] [...] [calculator_client]: Sending request: 20 + 22...
+[INFO] [...] [calculator_client]: Response Received: 20 + 22 = 42
 ```
 
 ##### Terminal 2 — Option B: Call Calculator Client (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_services calculator_client_cpp 20 22
+```
+*What this runs:* Sends `a=20, b=22` to `/add_two_ints` from C++ and prints the returned sum.
+
+*Expected Output:*
+```text
+[INFO] [...] [calculator_client_cpp]: Calculator Client (C++) waiting for 'add_two_ints' service...
+[INFO] [...] [calculator_client_cpp]: Sending request (C++): a=20, b=22
+[INFO] [...] [calculator_client_cpp]: Received response (C++): Sum = 42
 ```
 
 ##### Terminal 3 — Call Calculator Directly via CLI
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 service call /add_two_ints example_interfaces/srv/AddTwoInts "{a: 15, b: 27}"
+```
+*What this runs:* Invokes `/add_two_ints` directly from the ROS 2 CLI with `a: 15` and `b: 27`.
+
+*Expected Output:*
+```text
+requester: making request: example_interfaces.srv.AddTwoInts_Request(a=15, b=27)
+
+response:
+example_interfaces.srv.AddTwoInts_Response(sum=42)
 ```
 
 ---
@@ -513,44 +674,92 @@ ros2 service call /add_two_ints example_interfaces/srv/AddTwoInts "{a: 15, b: 27
 
 #### Terminal 1 — Option A: Start Action Server (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_actions move_distance_action_server
+```
+*What this runs:* Starts the Python `/move_distance` action server and waits for navigation goals.
+
+*Expected Output:*
+```text
+[INFO] [...] [move_distance_action_server]: Action Server 'move_distance' started (Python). Waiting for goals...
 ```
 
 #### Terminal 1 — Option B: Start Action Server (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_actions move_distance_action_server_cpp
+```
+*What this runs:* Starts the C++ `/move_distance` action server (run either Option A or Option B).
+
+*Expected Output:*
+```text
+[INFO] [...] [move_distance_action_server]: Action Server 'move_distance' started (C++). Waiting for goals...
 ```
 
 #### Terminal 2 — Option A: Send Goal via Python Client
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_actions move_distance_action_client 2.0 0.5
+```
+*What this runs:* Sends a `2.0 m` target at `0.5 m/s` from Python, prints live distance feedback, and logs the final result.
+
+*Expected Output:*
+```text
+[INFO] [...] [move_distance_action_client]: Waiting for action server 'move_distance'...
+[INFO] [...] [move_distance_action_client]: Sending goal: 2.0 m at 0.5 m/s
+[INFO] [...] [move_distance_action_client]: Goal ACCEPTED by server, awaiting result...
+[INFO] [...] [move_distance_action_client]: [CLIENT FEEDBACK] Current Distance: 0.12 m (6.2%)
+...
+[INFO] [...] [move_distance_action_client]: [CLIENT FEEDBACK] Current Distance: 2.00 m (100.0%)
+[INFO] [...] [move_distance_action_client]: Goal Finished with status code: 4
+[INFO] [...] [move_distance_action_client]: Success: True
+[INFO] [...] [move_distance_action_client]: Total Distance: 2.00 m
 ```
 
 #### Terminal 2 — Option B: Send Goal via C++ Client
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_actions move_distance_action_client_cpp 2.0 0.5
+```
+*What this runs:* Sends a `2.0 m` target at `0.5 m/s` from C++, prints live distance feedback, and logs the final result.
+
+*Expected Output:*
+```text
+[INFO] [...] [move_distance_action_client]: Sending goal: 2.00 m at 0.50 m/s
+[INFO] [...] [move_distance_action_client]: Goal ACCEPTED by server, awaiting result...
+[INFO] [...] [move_distance_action_client]: [CLIENT FEEDBACK] Current Distance: 0.12 m (6.2%)
+...
+[INFO] [...] [move_distance_action_client]: [CLIENT FEEDBACK] Current Distance: 2.00 m (100.0%)
+[INFO] [...] [move_distance_action_client]: Goal Finished with status code: 4
+[INFO] [...] [move_distance_action_client]: Success: true
+[INFO] [...] [move_distance_action_client]: Total Distance: 2.00 m
 ```
 
 #### Terminal 3 — Step A: List Active Actions
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 action list
+```
+*What this checks:* Lists every active ROS 2 action namespace currently advertised on the graph.
+
+*Expected Output:*
+```text
+/move_distance
 ```
 
 #### Terminal 3 — Step B: Inspect Action Goal Details
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 action info /move_distance
+```
+*What this checks:* Shows the number of active action servers and clients attached to `/move_distance`.
+
+*Expected Output:*
+```text
+Action: /move_distance
+Action clients: 0
+Action servers: 1
+    /move_distance_action_server
 ```
 
 ---
@@ -565,7 +774,7 @@ ros2 action info /move_distance
   * C++ Node: [`ros2_learning_parameters/src/configurable_robot_node.cpp`](ros2_learning_parameters/src/configurable_robot_node.cpp)
   * Config YAML: [`ros2_learning_parameters/config/robot_params.yaml`](ros2_learning_parameters/config/robot_params.yaml)
 * **Parameter Specifications:**
-  * Parameter: `max_speed` (Double, default: `1.0`, range: `0.1` to `5.0`)
+  * Parameter: `max_speed` (Double, default: `1.0`, range: `0.1` to `3.0`)
   * Dynamic Callback: Validates parameter bounds and rejects illegal inputs at runtime
 
 > [!IMPORTANT] Node Graph Name vs. Binary Name
@@ -574,30 +783,56 @@ ros2 action info /move_distance
 
 #### Terminal 1 — Option A: Start Configurable Robot Node (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_parameters configurable_robot_node
+```
+*What this runs:* Starts the Python `/configurable_robot_node` with default parameters and logs operating status at 2.0 Hz.
+
+*Expected Output:*
+```text
+[INFO] [...] [configurable_robot_node]: Configurable Robot Node started with parameters:
+[INFO] [...] [configurable_robot_node]:   * robot_name  : apollo_rover
+[INFO] [...] [configurable_robot_node]:   * max_speed   : 1.00 m/s
+[INFO] [...] [configurable_robot_node]: [apollo_rover] Operating nominal: Max speed limit = 1.00 m/s @ 2.0 Hz
 ```
 
 #### Terminal 1 — Option B: Start Configurable Robot Node (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_parameters configurable_robot_node_cpp
+```
+*What this runs:* Starts the C++ `/configurable_robot_node` with identical parameters and validation callbacks (run either Option A or Option B).
+
+*Expected Output:*
+```text
+[INFO] [...] [configurable_robot_node]: Configurable Robot Node started (C++):
+[INFO] [...] [configurable_robot_node]:   * robot_name  : apollo_rover
+[INFO] [...] [configurable_robot_node]:   * max_speed   : 1.00 m/s
+[INFO] [...] [configurable_robot_node]: [apollo_rover] Operating nominal: Max speed limit = 1.00 m/s @ 2.0 Hz
 ```
 
 #### Terminal 2 — Read Active Parameter (Python or C++ Node)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 param get /configurable_robot_node max_speed
+```
+*What this checks:* Queries the current runtime value of `max_speed` from `/configurable_robot_node`.
+
+*Expected Output:*
+```text
+Double value is: 1.0
 ```
 
 #### Terminal 3 — Dynamically Reconfigure Parameter (Python or C++ Node)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 param set /configurable_robot_node max_speed 2.5
+```
+*What this runs:* Updates `max_speed` to `2.5` m/s live; Terminal 1 immediately logs `Dynamically updated max_speed to 2.50 m/s`.
+
+*Expected Output:*
+```text
+Set parameter successful
 ```
 
 ---
@@ -620,30 +855,59 @@ ros2 param set /configurable_robot_node max_speed 2.5
 
 #### Terminal 1 — Option A: Launch Multi-Node System (Python Launch)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 launch ros2_learning_launch demo.launch.py publish_rate:=4.0
+```
+*What this runs:* Launches the Python `sensor_publisher`, `data_processor`, and `system_monitor` nodes together with `publish_rate` set to `4.0 Hz`.
+
+*Expected Output:*
+```text
+[INFO] [launch.user]: Launching Robot System: pioneer_bot
+[sensor_publisher-1] [INFO] [...] [sensor_publisher]: SensorPublisher 'pioneer_bot' publishing on 'sensor/raw_data' at 4.0 Hz
+[data_processor-2] [INFO] [...] [data_processor]: Processed: Raw=2.71 m | 5-pt Moving Average=2.71 m
+[system_monitor-3] [INFO] [...] [system_monitor]: [MONITOR] Clearance safe: 2.71 m
 ```
 
 #### Terminal 1 — Option B: Launch Multi-Node System (C++ Launch)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 launch ros2_learning_launch demo_cpp.launch.py publish_rate:=4.0
+```
+*What this runs:* Launches the C++ equivalents (`sensor_publisher_cpp`, `data_processor_cpp`, `system_monitor_cpp`) at `4.0 Hz` (run either Option A or Option B).
+
+*Expected Output:*
+```text
+[INFO] [launch.user]: Launching C++ Robot System: pioneer_bot
+[sensor_publisher_cpp-1] [INFO] [...] [sensor_publisher]: SensorPublisher 'pioneer_bot' (C++) publishing on 'sensor/raw_data' at 4.0 Hz
+[data_processor_cpp-2] [INFO] [...] [data_processor]: Processed: Raw=3.66 m | 5-pt Moving Average=3.66 m
+[system_monitor_cpp-3] [INFO] [...] [system_monitor]: [MONITOR] Clearance safe: 3.66 m
 ```
 
 #### Terminal 2 — Monitor Filtered Stream
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 topic echo /sensor/filtered_data
+```
+*What this checks:* Streams the 5-point moving-average filtered float32 distance values published by `data_processor`. Press `Ctrl+C` to stop.
+
+*Expected Output:*
+```text
+data: 2.069999933242798
+---
 ```
 
 #### Terminal 3 — Inspect Active Node Graph
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 node list
+```
+*What this checks:* Confirms all three launched pipeline nodes are registered on the active ROS 2 graph.
+
+*Expected Output:*
+```text
+/data_processor
+/sensor_publisher
+/system_monitor
 ```
 
 ---
@@ -659,40 +923,163 @@ ros2 node list
   * URDF & RViz Config: [`ros2_learning_tf2/urdf/simplebot.urdf`](ros2_learning_tf2/urdf/simplebot.urdf), [`rviz/simplebot.rviz`](ros2_learning_tf2/rviz/simplebot.rviz)
   * Launch File: [`ros2_learning_tf2/launch/view_simplebot.launch.py`](ros2_learning_tf2/launch/view_simplebot.launch.py)
 * **Coordinate Frames:**
-  * `world` $\rightarrow$ `robot_base` $\rightarrow$ `laser_sensor`
+  * `world` $\rightarrow$ `base_footprint` $\rightarrow$ `robot_base` $\rightarrow$ `laser_sensor` / `imu_link` / `camera_link` / `left_wheel` / `right_wheel`
 
 > [!IMPORTANT] Broadcaster & Listener Multi-Terminal Dependency
-> `tf2_echo` (Step 2 & 3) and `sensor_coordinate_listener` (Step 4) are **listeners** (consumers) and require active broadcasters to populate the TF tree.
-> You **must keep Step 1 (Terminal 1) actively running** (which launches the frame publishers) before running the inspection commands in Terminals 2, 3, and 4. If Terminal 1 is not running, lookups will fail with `Invalid frame ID "laser_sensor" - frame does not exist`.
+> `tf2_echo` (Step 3) and `sensor_coordinate_listener` (Step 4) are **listeners** (consumers) and require active broadcasters to populate the TF tree.
+> You **must keep Step 1 (Terminal 1) actively running** (`view_simplebot.launch.py`, which launches `robot_state_publisher`, `joint_state_publisher`, and `static_world_broadcaster`) before running the inspection commands in Terminals 2, 3, 4, and 5. If Terminal 1 is not running, lookups will fail with `Invalid frame ID "laser_sensor" - frame does not exist`.
 
 The execution pipeline for Lesson 07 must follow this numbered sequential order:
 
 #### 1. Step 1 (Terminal 1) — Option A: Launch SimpleBot Headless (No GUI)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 launch ros2_learning_tf2 view_simplebot.launch.py use_rviz:=false
 ```
+*What this runs:* Starts `robot_state_publisher` (reads `simplebot.urdf`), `joint_state_publisher` (publishes wheel joint angles), and `static_world_broadcaster` (`world -> base_footprint`) without opening RViz2. Keep this terminal running for Steps 2–5.
+
+*Expected Output:*
+```text
+[static_transform_publisher-3] [INFO] [...] [static_world_broadcaster]: Spinning until stopped - publishing transform
+[static_transform_publisher-3] from 'world' to 'base_footprint'
+[robot_state_publisher-1] [INFO] [...] [robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-1] [INFO] [...] [robot_state_publisher]: got segment camera_link
+[robot_state_publisher-1] [INFO] [...] [robot_state_publisher]: got segment front_caster_wheel
+[robot_state_publisher-1] [INFO] [...] [robot_state_publisher]: got segment imu_link
+[robot_state_publisher-1] [INFO] [...] [robot_state_publisher]: got segment laser_sensor
+[robot_state_publisher-1] [INFO] [...] [robot_state_publisher]: got segment left_wheel
+[robot_state_publisher-1] [INFO] [...] [robot_state_publisher]: got segment rear_caster_wheel
+[robot_state_publisher-1] [INFO] [...] [robot_state_publisher]: got segment right_wheel
+[robot_state_publisher-1] [INFO] [...] [robot_state_publisher]: got segment robot_base
+[joint_state_publisher-2] [INFO] [...] [joint_state_publisher]: Waiting for robot_description to be published on the robot_description topic...
+```
+> [!NOTE] Normal Startup Log (`Waiting for robot_description...`)
+> Seeing `[joint_state_publisher]: Waiting for robot_description to be published on the robot_description topic...` is **normal startup behavior**, not an error. `joint_state_publisher` prints this once while waiting to receive the URDF from `robot_state_publisher`; verify it immediately with Step 2 below.
 
 #### 1. Step 1 (Terminal 1) — Option B: Launch SimpleBot with 3D RViz2 GUI
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 launch ros2_learning_tf2 view_simplebot.launch.py use_rviz:=true
 ```
+*What this runs:* Starts the same 3 robot nodes as Option A plus the 3D `rviz2` visualizer displaying SimpleBot's chassis, wheels, LiDAR, IMU, and camera frames.
 
-#### 2. Step 2 (Terminal 2) — Verify World-to-Robot Base Transform
+*Expected Output:* Prints the same `got segment ...` and `[joint_state_publisher]: Waiting for robot_description...` startup logs as Option A (which is normal startup behavior) and opens the RViz2 3D SimpleBot window.
+
+#### 2. Step 2 (Terminal 2) — Verify Wheel Joint States (`/joint_states`)
 ```bash
-source /opt/ros/humble/setup.bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 topic echo /joint_states --once
+```
+*What this checks:* Captures one message from `/joint_states`. Receiving `left_wheel_joint` and `right_wheel_joint` confirms that `joint_state_publisher` received `robot_description` (proving the `Waiting for robot_description...` log is normal startup behavior) and is publishing wheel transforms for `robot_state_publisher`.
+
+*Expected Output:*
+```text
+header:
+  stamp:
+    sec: ...
+    nanosec: ...
+  frame_id: ''
+name:
+- left_wheel_joint
+- right_wheel_joint
+position:
+- 0.0
+- 0.0
+velocity: []
+effort: []
+---
+```
+
+#### 3. Step 3 (Terminal 3) — Verify Kinematic Tree Transforms (`tf2_echo`)
+
+##### Substep A: World to Base Footprint (`world -> base_footprint`)
+```bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 run tf2_ros tf2_echo world base_footprint
+```
+*What this checks:* Verifies the ground-plane projection frame published by `static_world_broadcaster` (`z = 0.0 m`). Press `Ctrl+C` to stop.
+
+*Expected Output:*
+```text
+At time 0.0
+- Translation: [0.000, 0.000, 0.000]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+- Rotation: in RPY (radian) [0.000, -0.000, 0.000]
+```
+
+##### Substep B: World to Robot Base (`world -> robot_base`)
+```bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run tf2_ros tf2_echo world robot_base
 ```
+*What this checks:* Verifies the chained transform `world -> base_footprint -> robot_base`, placing the wheel-axle center `+0.080 m` above the floor. Press `Ctrl+C` to stop.
 
-#### 3. Step 3 (Terminal 3) — Verify Robot Base-to-Sensor Transform
+*Expected Output:*
+```text
+At time 0.0
+- Translation: [0.000, 0.000, 0.080]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+- Rotation: in RPY (radian) [0.000, -0.000, 0.000]
+```
+
+##### Substep C: Robot Base to Centered LiDAR (`robot_base -> laser_sensor`)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run tf2_ros tf2_echo robot_base laser_sensor
+```
+*What this checks:* Verifies the centered 360-degree LiDAR turret mount (`x = 0.000 m`, `z = +0.080 m` above `robot_base`). Press `Ctrl+C` to stop.
+
+*Expected Output:*
+```text
+At time 0.0
+- Translation: [0.000, 0.000, 0.080]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+- Rotation: in RPY (radian) [0.000, -0.000, 0.000]
+```
+
+##### Substep D: Robot Base to Front-Deck IMU (`robot_base -> imu_link`)
+```bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 run tf2_ros tf2_echo robot_base imu_link
+```
+*What this checks:* Verifies the front-deck IMU mounting transform (`x = +0.115 m`, `z = +0.080 m` above `robot_base`). Press `Ctrl+C` to stop.
+
+*Expected Output:*
+```text
+At time 0.0
+- Translation: [0.115, 0.000, 0.080]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+- Rotation: in RPY (radian) [0.000, -0.000, 0.000]
+```
+
+##### Substep E: Robot Base to Front Stereo Camera (`robot_base -> camera_link`)
+```bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 run tf2_ros tf2_echo robot_base camera_link
+```
+*What this checks:* Verifies the front stereo camera transform (`x = +0.222 m`, `z = +0.062 m` above `robot_base`). Press `Ctrl+C` to stop.
+
+*Expected Output:*
+```text
+At time 0.0
+- Translation: [0.222, 0.000, 0.062]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+- Rotation: in RPY (radian) [0.000, -0.000, 0.000]
+```
+
+##### Substep F: World to Left Drive Wheel (`world -> left_wheel`)
+```bash
+source ~/ros2_basics_ws/install/setup.bash
+ros2 run tf2_ros tf2_echo world left_wheel
+```
+*What this checks:* Verifies that `/joint_states` plus the URDF connect `left_wheel` to `world` at `[0.000, 0.166, 0.080]` (`right_wheel` is symmetric at `y = -0.166`). Press `Ctrl+C` to stop.
+
+*Expected Output:*
+```text
+At time ...
+- Translation: [0.000, 0.166, 0.080]
+- Rotation: in Quaternion (xyzw) [0.000, 0.000, 0.000, 1.000]
+- Rotation: in RPY (radian) [0.000, -0.000, 0.000]
 ```
 
 #### 4. Step 4 (Terminal 4) — Run Sensor Coordinate Listener
@@ -702,31 +1089,60 @@ ros2 run tf2_ros tf2_echo robot_base laser_sensor
 
 ##### Option A: Run Sensor Coordinate Listener (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_tf2 sensor_coordinate_listener
+```
+*What this runs:* Starts the Python TF2 listener, resolving an obstacle `1.50 m` in front of SimpleBot's centered `laser_sensor` into `robot_base` and `world` frames every 1.0 s.
+
+*Expected Output:*
+```text
+[INFO] [...] [sensor_coordinate_listener]: SensorCoordinateListener ready. Listening for 'world' <-> 'laser_sensor' transforms...
+[INFO] [...] [sensor_coordinate_listener]: [COORDINATE RESOLUTION]
+  * Detected Obstacle in 'laser_sensor' frame : (x=1.50 m, y=0.00 m)
+  * Obstacle in 'robot_base' frame            : (x=1.50 m)
+  * Laser Sensor origin in 'world' frame     : (x=0.00 m, y=0.00 m)
+  -------------------------------------------------------
 ```
 
 ##### Option B: Run Sensor Coordinate Listener (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_tf2 sensor_coordinate_listener_cpp
+```
+*What this runs:* Starts the C++ TF2 listener performing the identical `laser_sensor -> robot_base -> world` lookup every 1.0 s (run either Option A or Option B).
+
+*Expected Output:*
+```text
+[INFO] [...] [sensor_coordinate_listener]: SensorCoordinateListener ready (C++). Listening for 'world' <-> 'laser_sensor' transforms...
+[INFO] [...] [sensor_coordinate_listener]: [COORDINATE RESOLUTION]
+  * Detected Obstacle in 'laser_sensor' frame : (x=1.50 m, y=0.00 m)
+  * Obstacle in 'robot_base' frame            : (x=1.50 m)
+  * Laser Sensor origin in 'world' frame     : (x=0.00 m, y=0.00 m)
+  -------------------------------------------------------
 ```
 
 #### 5. Step 5 (Terminal 5) — Step A: Generate TF2 Coordinate Tree Graph
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run tf2_tools view_frames
+```
+*What this runs:* Records 5 seconds of live `/tf` and `/tf_static` transforms from SimpleBot and generates a visual TF tree PDF (`frames_<timestamp>.pdf`) in your current working directory.
+
+*Expected Output:*
+```text
+[INFO] [...] [view_frames]: Listening to tf data for 5.0 seconds...
+[INFO] [...] [view_frames]: Generating graph in frames_....pdf file...
+[INFO] [...] [view_frames]: Result:tf2_msgs.srv.FrameGraph_Response(frame_yaml="base_footprint: \n  parent: 'world'\n  ...\nrobot_base: \n  parent: 'base_footprint'\n  ...\ncamera_link: \n  parent: 'robot_base'\n  ...\nimu_link: \n  parent: 'robot_base'\n  ...\nlaser_sensor: \n  parent: 'robot_base'\n  ...\nleft_wheel: \n  parent: 'robot_base'\n  ...\nright_wheel: \n  parent: 'robot_base'\n  ...")
 ```
 
 #### 5. Step 5 (Terminal 5) — Step B: View Generated Coordinate Tree Diagram
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 evince frames.pdf &
 ```
+*What this runs:* Opens the generated TF tree PDF in the desktop document viewer (replace `frames.pdf` with the exact `frames_*.pdf` filename printed by `view_frames` if timestamped).
+
+*Expected Output:* Opens the PDF viewer window displaying the `world -> base_footprint -> robot_base` tree and all child sensor and wheel links.
 
 ---
 
@@ -742,23 +1158,50 @@ evince frames.pdf &
 
 #### Terminal 1 — Inspect Custom Message
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 interface show ros2_learning_interfaces/msg/RobotStatus
+```
+*What this checks:* Displays the compiled field definitions of the custom `RobotStatus` message interface.
+
+*Expected Output:*
+```text
+string robot_name
+float32 battery_percentage
+string mode
+bool emergency_stop
 ```
 
 #### Terminal 2 — Inspect Custom Service
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 interface show ros2_learning_interfaces/srv/SetRobotMode
+```
+*What this checks:* Displays the request and response fields (`---` separator) of the custom `SetRobotMode` service interface.
+
+*Expected Output:*
+```text
+string mode
+---
+bool success
+string message
 ```
 
 #### Terminal 3 — Inspect Custom Action
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 interface show ros2_learning_interfaces/action/ExecuteTask
+```
+*What this checks:* Displays the goal, result, and feedback sections of the custom `ExecuteTask` action interface.
+
+*Expected Output:*
+```text
+string task_name
+float32 duration
+---
+bool success
+string message
+---
+float32 progress
 ```
 
 ---
@@ -771,9 +1214,9 @@ ros2 interface show ros2_learning_interfaces/action/ExecuteTask
 * **Source Code Files:**
   * Python Lifecycle Node: [`ros2_learning_lifecycle/ros2_learning_lifecycle/lifecycle_sensor_node.py`](ros2_learning_lifecycle/ros2_learning_lifecycle/lifecycle_sensor_node.py)
   * Python Lifecycle Manager: [`ros2_learning_lifecycle/ros2_learning_lifecycle/lifecycle_manager_node.py`](ros2_learning_lifecycle/ros2_learning_lifecycle/lifecycle_manager_node.py)
-  * C++ Headers: [`ros2_learning_lifecycle/include/ros2_learning_lifecycle/lifecycle_sensor_node.hpp`](ros2_learning_lifecycle/include/ros2_learning_lifecycle/lifecycle_sensor_node.hpp), [`lifecycle_manager_node.hpp`](ros2_learning_lifecycle/include/ros2_learning_lifecycle/lifecycle_manager_node.hpp), [`automated_lifecycle_manager.hpp`](ros2_learning_lifecycle/include/ros2_learning_lifecycle/automated_lifecycle_manager.hpp)
+  * C++ Headers: [`ros2_learning_lifecycle/include/ros2_learning_lifecycle/lifecycle_sensor_node.hpp`](ros2_learning_lifecycle/include/ros2_learning_lifecycle/lifecycle_sensor_node.hpp), [`lifecycle_manager_node.hpp`](ros2_learning_lifecycle/include/ros2_learning_lifecycle/lifecycle_manager_node.hpp)
   * C++ Implementation: [`ros2_learning_lifecycle/src/lifecycle_sensor_node.cpp`](ros2_learning_lifecycle/src/lifecycle_sensor_node.cpp), [`lifecycle_manager_node.cpp`](ros2_learning_lifecycle/src/lifecycle_manager_node.cpp)
-  * Solutions: [`ros2_learning_lifecycle/solutions/automated_lifecycle_manager.py`](ros2_learning_lifecycle/solutions/automated_lifecycle_manager.py), [`automated_lifecycle_manager.cpp`](ros2_learning_lifecycle/solutions/automated_lifecycle_manager.cpp)
+  * Solutions: See [`ros2_learning_lifecycle/solutions/README.md`](ros2_learning_lifecycle/solutions/README.md)
   * Launch Files: [`ros2_learning_lifecycle/launch/lifecycle_demo.launch.py`](ros2_learning_lifecycle/launch/lifecycle_demo.launch.py), [`lifecycle_cpp_demo.launch.py`](ros2_learning_lifecycle/launch/lifecycle_cpp_demo.launch.py)
 * **Deterministic Lifecycle States:**
   * `unconfigured` $\xrightarrow{\text{configure}}$ `inactive` $\xrightarrow{\text{activate}}$ `active` $\xrightarrow{\text{deactivate}}$ `inactive` $\xrightarrow{\text{cleanup}}$ `unconfigured`
@@ -782,23 +1225,39 @@ ros2 interface show ros2_learning_interfaces/action/ExecuteTask
 
 #### Terminal 1 — Option A: Start Unconfigured Lifecycle Node (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_sensor_node
+```
+*What this runs:* Starts the Python managed lifecycle sensor node in `[UNCONFIGURED]` (no sensor readings are published until configured and activated).
+
+*Expected Output:*
+```text
+[INFO] [...] [lifecycle_sensor_node]: LifecycleSensorNode constructed. Current State: [UNCONFIGURED]
 ```
 
 #### Terminal 1 — Option B: Start Unconfigured Lifecycle Node (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_sensor_node_cpp
+```
+*What this runs:* Starts the C++ managed lifecycle sensor node in `[UNCONFIGURED]` (run either Option A or Option B).
+
+*Expected Output:*
+```text
+[INFO] [...] [lifecycle_sensor_node]: LifecycleSensorNode constructed. Current State: [UNCONFIGURED]
 ```
 
 #### Terminal 2 — Echo Gated Sensor Topic
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 topic echo /lifecycle_sensor/readings
+```
+*What this checks:* Subscribes to `/lifecycle_sensor/readings` to verify that messages stream only while the node is `active`.
+
+*Expected Output:* Shows `WARNING: topic [/lifecycle_sensor/readings] does not appear to be published yet` until Terminal 3 activates the node, then prints 1 Hz readings:
+```text
+data: 'Sensor Laser Scan Data #4 - Range: 2.85m'
+---
 ```
 > [!NOTE] Expected Initial Warning
 > When you first run `ros2 topic echo`, ROS 2 will show `WARNING: topic [/lifecycle_sensor/readings] does not appear to be published yet`. This is expected because unconfigured lifecycle nodes do not publish. Once you run Step B & Step C in Terminal 3, messages will begin streaming!
@@ -807,71 +1266,124 @@ ros2 topic echo /lifecycle_sensor/readings
 
 ##### Step A: Check Initial State
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 lifecycle get /lifecycle_sensor_node
 ```
-*(Expected Output: `unconfigured [1]`)*
+*What this checks:* Queries the current FSM state of `/lifecycle_sensor_node` before triggering transitions.
+
+*Expected Output:*
+```text
+unconfigured [1]
+```
 
 ##### Step B: Trigger Configure Transition
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 lifecycle set /lifecycle_sensor_node configure
+```
+*What this runs:* Runs `on_configure()` on `/lifecycle_sensor_node`, moving it from `unconfigured` to `inactive`.
+
+*Expected Output:*
+```text
+Transitioning successful
 ```
 
 ##### Step C: Trigger Activate Transition
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 lifecycle set /lifecycle_sensor_node activate
 ```
-*(Look at Terminal 2: Telemetry messages now stream at 1 Hz!)*
+*What this runs:* Runs `on_activate()` so `/lifecycle_sensor_node` enters `active` and begins streaming 1 Hz sensor scans to Terminal 2.
+
+*Expected Output:*
+```text
+Transitioning successful
+```
 
 ##### Step D: Trigger Deactivate Transition
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 lifecycle set /lifecycle_sensor_node deactivate
 ```
-*(Look at Terminal 2: Publishing immediately pauses!)*
+*What this runs:* Runs `on_deactivate()`, returning `/lifecycle_sensor_node` to `inactive` and pausing `/lifecycle_sensor/readings` in Terminal 2.
+
+*Expected Output:*
+```text
+Transitioning successful
+```
 
 ##### Step E: Trigger Cleanup Transition
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 lifecycle set /lifecycle_sensor_node cleanup
 ```
-*(Expected Output: `Transitioning successful` - returns back to `unconfigured` state)*
+*What this runs:* Runs `on_cleanup()`, releasing resources and resetting `/lifecycle_sensor_node` back to `unconfigured`.
+
+*Expected Output:*
+```text
+Transitioning successful
+```
 
 #### Alternative: Programmatic Lifecycle Demonstration (Manager Node)
 
 ##### Terminal 1 — Option A: Run Sensor Node (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_sensor_node
+```
+*What this runs:* Starts the Python `/lifecycle_sensor_node` in `[UNCONFIGURED]` so the manager node can drive its state transitions automatically.
+
+*Expected Output:*
+```text
+[INFO] [...] [lifecycle_sensor_node]: LifecycleSensorNode constructed. Current State: [UNCONFIGURED]
 ```
 
 ##### Terminal 1 — Option B: Run Sensor Node (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_sensor_node_cpp
+```
+*What this runs:* Starts the C++ `/lifecycle_sensor_node` in `[UNCONFIGURED]` (run either Option A or Option B).
+
+*Expected Output:*
+```text
+[INFO] [...] [lifecycle_sensor_node]: LifecycleSensorNode constructed. Current State: [UNCONFIGURED]
 ```
 
 ##### Terminal 2 — Option A: Run Manager Supervisor (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_manager_node
+```
+*What this runs:* Runs the Python supervisor node that programmatically transitions `/lifecycle_sensor_node` through `configure -> activate -> deactivate -> cleanup`.
+
+*Expected Output:*
+```text
+[INFO] [...] [lifecycle_manager_node]: Initial State: [unconfigured]
+[INFO] [...] [lifecycle_manager_node]: Triggering transition 'CONFIGURE' (id=1)...
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [inactive].
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [active].
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [inactive].
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [unconfigured].
+[INFO] [...] [lifecycle_manager_node]: Demo finished. Sensor reset to UNCONFIGURED.
 ```
 
 ##### Terminal 2 — Option B: Run Manager Supervisor (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_lifecycle lifecycle_manager_node_cpp
+```
+*What this runs:* Runs the C++ supervisor node driving the same automated lifecycle sequence on `/lifecycle_sensor_node`.
+
+*Expected Output:*
+```text
+[INFO] [...] [lifecycle_manager_node]: LifecycleManagerNode (C++) initialized targeting '/lifecycle_sensor_node'.
+[INFO] [...] [lifecycle_manager_node]: Initial State: [unconfigured]
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [inactive].
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [active].
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [inactive].
+[INFO] [...] [lifecycle_manager_node]: [SUCCESS] Node 'lifecycle_sensor_node' is now [unconfigured].
+[INFO] [...] [lifecycle_manager_node]: Demo finished. Sensor reset to UNCONFIGURED.
 ```
 
 ---
@@ -890,53 +1402,100 @@ ros2 run ros2_learning_lifecycle lifecycle_manager_node_cpp
 
 #### Terminal 1 — Option A: Launch Delivery Robot & Mission Manager (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 launch ros2_learning_capstone virtual_delivery_robot.launch.py movement_speed:=2.0
+```
+*What this runs:* Launches the Python `delivery_robot_node` and `mission_manager_node`, transitioning `delivery_bot_01` to `RUNNING` and dispatching a simulated delivery at `2.0 m/s`.
+
+*Expected Output:*
+```text
+[INFO] [launch.user]: Starting Level 1 Capstone: Virtual Delivery Robot
+[delivery_robot_node-1] [INFO] [...] [delivery_robot_node]: [ROBOT] Delivery Robot 'delivery_bot_01' online in mode [IDLE].
+[mission_manager_node-2] [INFO] [...] [mission_manager_node]: [MISSION] Starting delivery
+[delivery_robot_node-1] [INFO] [...] [delivery_robot_node]: [ROBOT] Mode set to [RUNNING].
+[delivery_robot_node-1] [INFO] [...] [delivery_robot_node]: [ROBOT] Progress: 20%
 ```
 
 #### Terminal 1 — Option B: Launch Delivery Robot & Mission Manager (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 launch ros2_learning_capstone virtual_delivery_robot_cpp.launch.py movement_speed:=2.0
+```
+*What this runs:* Launches the C++ `delivery_robot_node_cpp` and `mission_manager_node_cpp` with the same autonomous delivery workflow (run either Option A or Option B).
+
+*Expected Output:*
+```text
+[INFO] [launch.user]: Starting Level 1 Capstone (C++): Virtual Delivery Robot
+[delivery_robot_node_cpp-1] [INFO] [...] [delivery_robot_node]: [ROBOT] Delivery Robot 'delivery_bot_01' online in mode [IDLE].
+[mission_manager_node_cpp-2] [INFO] [...] [mission_manager_node]: [MISSION] Starting delivery
+[delivery_robot_node_cpp-1] [INFO] [...] [delivery_robot_node]: [ROBOT] Mode set to [RUNNING].
+[delivery_robot_node_cpp-1] [INFO] [...] [delivery_robot_node]: [ROBOT] Progress: 20%
 ```
 
 #### Terminal 2 — Monitor Real-Time Robot Telemetry
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 topic echo /robot/status
+```
+*What this checks:* Subscribes to `/robot/status` to inspect live `RobotStatus` telemetry (`robot_name`, `battery_percentage`, `mode`, `emergency_stop`). Press `Ctrl+C` to stop.
+
+*Expected Output:*
+```text
+robot_name: delivery_bot_01
+battery_percentage: 99.5999984741211
+mode: RUNNING
+emergency_stop: false
+---
 ```
 > **Telemetry QoS Durability Note:**  
 > `/robot/status` is configured with `TRANSIENT_LOCAL` durability, `RELIABLE` reliability, and depth `1`. This allows late-joining subscriber terminals, dashboards, and single-shot introspection tools (`ros2 topic echo /robot/status --once`) to immediately capture the latest state of the robot upon connecting.
 
 #### Terminal 3 — Option A: Trigger Emergency Stop (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_capstone emergency_stop_client EMERGENCY_STOP
+```
+*What this runs:* Sends an `EMERGENCY_STOP` command from Python to halt `delivery_bot_01` and abort the active mission.
+
+*Expected Output:*
+```text
+[ERROR] [...] [emergency_stop_client]: [E-STOP TRIGGERED] EMERGENCY STOP TRIGGERED! All motion disabled.
 ```
 
 #### Terminal 3 — Option B: Trigger Emergency Stop (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_capstone emergency_stop_client_cpp EMERGENCY_STOP
+```
+*What this runs:* Sends the same `EMERGENCY_STOP` request from the C++ client.
+
+*Expected Output:*
+```text
+[ERROR] [...] [emergency_stop_client]: [E-STOP TRIGGERED] EMERGENCY STOP TRIGGERED! All motion disabled.
 ```
 
 #### Terminal 3 — Option C: Clear Emergency Stop & Resume IDLE (Python)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_capstone emergency_stop_client RESET
+```
+*What this runs:* Clears the emergency stop interlock from Python and resets `delivery_bot_01` back to `IDLE`.
+
+*Expected Output:*
+```text
+[INFO] [...] [emergency_stop_client]: [SUCCESS] System reset to IDLE.
 ```
 
 #### Terminal 3 — Option D: Clear Emergency Stop & Resume IDLE (C++)
 ```bash
-source /opt/ros/humble/setup.bash
 source ~/ros2_basics_ws/install/setup.bash
 ros2 run ros2_learning_capstone emergency_stop_client_cpp RESET
+```
+*What this runs:* Clears the emergency stop interlock from the C++ client and returns `delivery_bot_01` to `IDLE`.
+
+*Expected Output:*
+```text
+[INFO] [...] [emergency_stop_client]: [SUCCESS] System reset to IDLE.
 ```
 
 ---

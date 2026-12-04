@@ -57,17 +57,43 @@ source /opt/ros/humble/setup.bash
 echo "ROS Distro: $ROS_DISTRO"
 ros2 pkg list | grep -E "rosidl_default_generators|action_msgs"
 ```
+*What this checks:* Confirms ROS 2 Humble is active and verifies that the interface code-generator (`rosidl_default_generators`) and action base types (`action_msgs`) are installed.
+
+*Expected Output:* Prints your ROS distro name followed by the two required packages:
+```text
+ROS Distro: humble
+action_msgs
+rosidl_default_generators
+```
 
 ---
 
 ## 📁 Stage 2: Package Creation & Directory Setup
 
+> [!NOTE] If You Copied `ros2_learning_interfaces` Earlier for Lesson 04
+> If you temporarily copied `ros2_learning_interfaces` from `src_backup/` during Lesson 04 (`ros2_learning_actions`), remove that temporary folder before recreating it from scratch here:
+> ```bash
+> rm -rf ~/ros2_basics_ws/src/ros2_learning_interfaces
+> ```
+
 Initialize package using `ament_cmake` in `~/ros2_basics_ws/src`:
 
 ```bash
+source /opt/ros/humble/setup.bash
 mkdir -p ~/ros2_basics_ws/src
 cd ~/ros2_basics_ws/src
 ros2 pkg create --build-type ament_cmake ros2_learning_interfaces --dependencies rosidl_default_generators action_msgs
+```
+*What this runs:* Creates the `ros2_learning_interfaces` package folder with `package.xml` and `CMakeLists.txt` pre-configured to generate custom messages, services, and actions.
+
+*Expected Output:* Prints the package configuration summary and lists the newly created files:
+```text
+going to create a new package
+package name: ros2_learning_interfaces
+...
+creating folder ./ros2_learning_interfaces
+creating ./ros2_learning_interfaces/package.xml
+creating ./ros2_learning_interfaces/CMakeLists.txt
 ```
 
 Ensure all subdirectories exist:
@@ -98,6 +124,10 @@ Follow the beginner hands-on workflow: create all interface definitions first us
   ```
 - **File Content:**
   ```text
+  # Author: Rahul Ramasamy
+  # Email: rahul.r.joshua123@gmail.com
+  # GitHub: https://github.com/rahul-r-joshua
+  # Portfolio: https://rahul-r-joshua.github.io/portfolio/
   # Custom Robot Telemetry Message
   string robot_name
   float32 battery_percentage
@@ -117,6 +147,10 @@ Follow the beginner hands-on workflow: create all interface definitions first us
   ```
 - **File Content:**
   ```text
+  # Author: Rahul Ramasamy
+  # Email: rahul.r.joshua123@gmail.com
+  # GitHub: https://github.com/rahul-r-joshua
+  # Portfolio: https://rahul-r-joshua.github.io/portfolio/
   # Custom Robot Mode Service
   string mode
   ---
@@ -136,6 +170,10 @@ Follow the beginner hands-on workflow: create all interface definitions first us
   ```
 - **File Content:**
   ```text
+  # Author: Rahul Ramasamy
+  # Email: rahul.r.joshua123@gmail.com
+  # GitHub: https://github.com/rahul-r-joshua
+  # Portfolio: https://rahul-r-joshua.github.io/portfolio/
   # Custom Robot Task Action
   string task_name
   float32 duration
@@ -158,14 +196,20 @@ Follow the beginner hands-on workflow: create all interface definitions first us
   ```
 - **File Content:**
   ```text
-  # Custom Navigation Move Distance Action
+  # Author: Rahul Ramasamy
+  # Email: rahul.r.joshua123@gmail.com
+  # GitHub: https://github.com/rahul-r-joshua
+  # Portfolio: https://rahul-r-joshua.github.io/portfolio/
+  # Goal: Target distance to move (meters) and speed (m/s)
   float32 target_distance
   float32 speed
   ---
+  # Result: Final completion status and actual distance covered
   bool success
   float32 total_distance
   string message
   ---
+  # Feedback: Periodic progress reports during movement
   float32 current_distance
   float32 percent_complete
   ```
@@ -187,6 +231,12 @@ Now that all `.msg`, `.srv`, and `.action` files exist, configure the package bu
   ```xml
   <?xml version="1.0"?>
   <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+  <!--
+    Author: Rahul Ramasamy
+    Email: rahul.r.joshua123@gmail.com
+    GitHub: https://github.com/rahul-r-joshua
+    Portfolio: https://rahul-r-joshua.github.io/portfolio/
+  -->
   <package format="3">
     <name>ros2_learning_interfaces</name>
     <version>1.0.0</version>
@@ -199,8 +249,10 @@ Now that all `.msg`, `.srv`, and `.action` files exist, configure the package bu
     <build_depend>rosidl_default_generators</build_depend>
     <build_depend>action_msgs</build_depend>
 
+    <depend>rclcpp</depend>
     <exec_depend>rosidl_default_runtime</exec_depend>
     <exec_depend>action_msgs</exec_depend>
+    <exec_depend>rclpy</exec_depend>
 
     <member_of_group>rosidl_interface_packages</member_of_group>
 
@@ -219,6 +271,11 @@ Now that all `.msg`, `.srv`, and `.action` files exist, configure the package bu
   ```
 - **File Content:**
   ```cmake
+  # Author: Rahul Ramasamy
+  # Email: rahul.r.joshua123@gmail.com
+  # GitHub: https://github.com/rahul-r-joshua
+  # Portfolio: https://rahul-r-joshua.github.io/portfolio/
+
   cmake_minimum_required(VERSION 3.8)
   project(ros2_learning_interfaces)
 
@@ -237,6 +294,33 @@ Now that all `.msg`, `.srv`, and `.action` files exist, configure the package bu
     "action/MoveDistance.action"
     DEPENDENCIES action_msgs
   )
+
+  # Optional / Challenge Solutions
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/solutions/battery_guard_node.py")
+    install(PROGRAMS
+      solutions/battery_guard_node.py
+      DESTINATION lib/${PROJECT_NAME}
+      RENAME battery_guard_node
+    )
+    install(PROGRAMS
+      solutions/battery_guard_node.py
+      DESTINATION lib/${PROJECT_NAME}
+      RENAME battery_guard_node_py
+    )
+  endif()
+
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/solutions/battery_guard_node.cpp")
+    find_package(rclcpp REQUIRED)
+    add_executable(battery_guard_node_cpp solutions/battery_guard_node.cpp)
+    rosidl_target_interfaces(battery_guard_node_cpp ${PROJECT_NAME} "rosidl_typesupport_cpp")
+    target_include_directories(battery_guard_node_cpp PUBLIC
+      $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+      $<INSTALL_INTERFACE:include>
+    )
+    ament_target_dependencies(battery_guard_node_cpp rclcpp)
+    install(TARGETS battery_guard_node_cpp DESTINATION lib/${PROJECT_NAME})
+    install(DIRECTORY include/ DESTINATION include)
+  endif()
 
   ament_package()
   ```
@@ -263,29 +347,109 @@ After building and sourcing, use the ROS 2 CLI to inspect the newly generated ty
 
 #### 1. Inspect the Message Definition
 ```bash
+source ~/ros2_basics_ws/install/setup.bash
 ros2 interface show ros2_learning_interfaces/msg/RobotStatus
+```
+*What this checks:* Prints the compiled layout of our custom `RobotStatus` topic message so you can verify every field name and data type (`string`, `float32`, `bool`).
+
+*Expected Output:* Shows the exact `RobotStatus.msg` fields (including its header comments):
+```text
+# Author: Rahul Ramasamy
+# Email: rahul.r.joshua123@gmail.com
+# GitHub: https://github.com/rahul-r-joshua
+# Portfolio: https://rahul-r-joshua.github.io/portfolio/
+# Custom Robot Telemetry Message
+string robot_name
+float32 battery_percentage
+string mode
+bool emergency_stop
 ```
 
 #### 2. Inspect the Service Definition
 ```bash
+source ~/ros2_basics_ws/install/setup.bash
 ros2 interface show ros2_learning_interfaces/srv/SetRobotMode
+```
+*What this checks:* Displays the two-part `SetRobotMode` service layout—what you send in the Request (above `---`) and what the robot replies with in the Response (below `---`).
+
+*Expected Output:* Shows the exact `SetRobotMode.srv` definition (including its header comments):
+```text
+# Author: Rahul Ramasamy
+# Email: rahul.r.joshua123@gmail.com
+# GitHub: https://github.com/rahul-r-joshua
+# Portfolio: https://rahul-r-joshua.github.io/portfolio/
+# Custom Robot Mode Service
+string mode
+---
+bool success
+string message
 ```
 
 #### 3. Inspect the Action Definitions
 
 Inspect ExecuteTask:
 ```bash
+source ~/ros2_basics_ws/install/setup.bash
 ros2 interface show ros2_learning_interfaces/action/ExecuteTask
+```
+*What this checks:* Shows the three-part `ExecuteTask` action contract—the Goal (`task_name`, `duration`), the final Result (`success`, `message`), and live progress Feedback (`progress`).
+
+*Expected Output:* Shows the exact `ExecuteTask.action` definition (including its header comments):
+```text
+# Author: Rahul Ramasamy
+# Email: rahul.r.joshua123@gmail.com
+# GitHub: https://github.com/rahul-r-joshua
+# Portfolio: https://rahul-r-joshua.github.io/portfolio/
+# Custom Robot Task Action
+string task_name
+float32 duration
+---
+bool success
+string message
+---
+float32 progress
 ```
 
 Inspect MoveDistance:
 ```bash
+source ~/ros2_basics_ws/install/setup.bash
 ros2 interface show ros2_learning_interfaces/action/MoveDistance
+```
+*What this checks:* Shows the three-part `MoveDistance` navigation action contract—target distance/speed (Goal), final distance/status (Result), and ongoing distance/percent feedback (Feedback).
+
+*Expected Output:* Shows the exact `MoveDistance.action` definition (including its header comments):
+```text
+# Author: Rahul Ramasamy
+# Email: rahul.r.joshua123@gmail.com
+# GitHub: https://github.com/rahul-r-joshua
+# Portfolio: https://rahul-r-joshua.github.io/portfolio/
+# Goal: Target distance to move (meters) and speed (m/s)
+float32 target_distance
+float32 speed
+---
+# Result: Final completion status and actual distance covered
+bool success
+float32 total_distance
+string message
+---
+# Feedback: Periodic progress reports during movement
+float32 current_distance
+float32 percent_complete
 ```
 
 #### 4. List all types in the package
 ```bash
+source ~/ros2_basics_ws/install/setup.bash
 ros2 interface package ros2_learning_interfaces
+```
+*What this checks:* Lists every custom message, service, and action built inside `ros2_learning_interfaces` to confirm ROS 2 registered all four definitions.
+
+*Expected Output:* Lists all four custom IDL definitions built from `msg/`, `srv/`, and `action/`:
+```text
+ros2_learning_interfaces/msg/RobotStatus
+ros2_learning_interfaces/srv/SetRobotMode
+ros2_learning_interfaces/action/MoveDistance
+ros2_learning_interfaces/action/ExecuteTask
 ```
 
 ---
@@ -302,7 +466,7 @@ ros2 interface package ros2_learning_interfaces
 
 ## 💡 Practice Questions
 
-Before viewing the full reference solutions below, attempt to solve these practice exercises independently:
+Before checking the solutions, attempt these practice exercises independently:
 
 ### Question 1: Automated Low-Battery Mode Guard Node
 Design a node (Python or C++) called `BatteryGuardNode` that consumes the custom interfaces created in this lesson:
@@ -317,122 +481,7 @@ Without writing any node code, how do you verify:
 2. The exact field layout and separation delimiters of `MoveDistance.action`?
 3. What commands allow you to publish a synthetic test message on `/robot/status` to test downstream nodes?
 
----
-
-## 🧩 Questions and Solutions
-
-### Question 1: Automated Low-Battery Mode Guard Node
-**Task:** Build a safety node that listens to custom telemetry and automatically requests charging when battery is low.
-
-### Solution 1: Battery Guard Node (`solutions/battery_guard_node.py` & `solutions/battery_guard_node.cpp`)
-
-#### Solution Purpose
-Demonstrates how downstream nodes import and consume custom interfaces. The `BatteryGuardNode` subscribes to `/robot/status` (`RobotStatus.msg`), checks whether `battery_percentage <= 15.0%`, and issues an asynchronous call to `/robot/set_custom_mode` (`SetRobotMode.srv`).
-
-#### Step-by-Step Python Creation (`solutions/battery_guard_node.py`)
-1. Create file:
-   ```bash
-   cd ~/ros2_basics_ws/src/ros2_learning_interfaces/solutions
-   touch battery_guard_node.py
-   chmod +x battery_guard_node.py
-   gedit battery_guard_node.py &
-   ```
-2. Paste complete Python code from [solutions/README.md](solutions/README.md) and save.
-
-#### Step-by-Step C++ Creation (`include/ros2_learning_interfaces/battery_guard_node.hpp` & `solutions/battery_guard_node.cpp`)
-1. Create header file:
-   ```bash
-   mkdir -p ~/ros2_basics_ws/src/ros2_learning_interfaces/include/ros2_learning_interfaces
-   cd ~/ros2_basics_ws/src/ros2_learning_interfaces/include/ros2_learning_interfaces
-   touch battery_guard_node.hpp
-   gedit battery_guard_node.hpp &
-   ```
-2. Paste complete header declarations from [solutions/README.md](solutions/README.md) and save.
-3. Create implementation file:
-   ```bash
-   cd ~/ros2_basics_ws/src/ros2_learning_interfaces/solutions
-   touch battery_guard_node.cpp
-   gedit battery_guard_node.cpp &
-   ```
-4. Paste complete C++ code from [solutions/README.md](solutions/README.md) and save.
-
-
-#### Testing the Python Solution:
-- **Terminal 1 (Run Guard Node):**
-  ```bash
-  source /opt/ros/humble/setup.bash
-  source ~/ros2_basics_ws/install/setup.bash
-  python3 ~/ros2_basics_ws/src/ros2_learning_interfaces/solutions/battery_guard_node.py
-  ```
-- **Terminal 2 (Publish Low-Battery Telemetry):**
-  ```bash
-  source /opt/ros/humble/setup.bash
-  source ~/ros2_basics_ws/install/setup.bash
-  ros2 topic pub --once /robot/status ros2_learning_interfaces/msg/RobotStatus "{robot_name: 'SimpleBot', battery_percentage: 12.0, mode: 'IDLE', emergency_stop: false}"
-  ```
-- **Expected Terminal 1 Output:**
-  ```text
-  [INFO] [battery_guard_node]: BatteryGuardNode active (Python). Monitoring threshold: 15.0%
-  [WARN] [battery_guard_node]: Battery level critically low (12.0%)! Requesting CHARGING mode...
-  [ERROR] [battery_guard_node]: Mode service not available to trigger charging!
-  ```
-
----
-
-### Question 2: Verifying Interface Definitions with ROS 2 CLI
-**Task:** Inspect generated interfaces using the standard ROS 2 command line tools.
-
-### Solution 2: Comprehensive CLI Interface Inspection
-
-#### 1. List All Interfaces in the Package:
-```bash
-source /opt/ros/humble/setup.bash
-source ~/ros2_basics_ws/install/setup.bash
-ros2 interface package ros2_learning_interfaces
-```
-*Expected Output:*
-```text
-ros2_learning_interfaces/msg/RobotStatus
-ros2_learning_interfaces/srv/SetRobotMode
-ros2_learning_interfaces/action/ExecuteTask
-ros2_learning_interfaces/action/MoveDistance
-```
-
-#### 2. Inspect Action Definition Structure:
-```bash
-source /opt/ros/humble/setup.bash
-source ~/ros2_basics_ws/install/setup.bash
-ros2 interface show ros2_learning_interfaces/action/MoveDistance
-```
-*Expected Output:*
-```text
-float32 target_distance
-float32 speed
----
-bool success
-float32 total_distance
-string message
----
-float32 current_distance
-float32 percent_complete
-```
-
-#### 3. Option A: Publish One-Shot Test Message to `/robot/status` (Immediate - No Waiting)
-```bash
-source /opt/ros/humble/setup.bash
-source ~/ros2_basics_ws/install/setup.bash
-ros2 topic pub --once -w 0 /robot/status ros2_learning_interfaces/msg/RobotStatus "{robot_name: 'SimpleBot', battery_percentage: 95.0, mode: 'RUNNING', emergency_stop: false}"
-```
-
-> [!TIP] The `-w 0` / `--wait-matching-subscriptions 0` Flag
-> In ROS 2 Humble, `ros2 topic pub --once` defaults to waiting until at least one active subscriber connects before transmitting. Passing `-w 0` (`--wait-matching-subscriptions 0`) instructs the publisher to send the message immediately onto DDS and exit without blocking.
-
-#### 3. Option B: Publish Periodically at 1 Hz
-```bash
-source /opt/ros/humble/setup.bash
-source ~/ros2_basics_ws/install/setup.bash
-ros2 topic pub -r 1 /robot/status ros2_learning_interfaces/msg/RobotStatus "{robot_name: 'SimpleBot', battery_percentage: 95.0, mode: 'RUNNING', emergency_stop: false}"
-```
+> 💡 **Solutions & Run Commands:** See [solutions/README.md](solutions/README.md) for complete Python & C++ `BatteryGuardNode` code, build steps, and CLI verification commands.
 
 ---
 
