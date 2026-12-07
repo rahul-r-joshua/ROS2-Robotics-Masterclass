@@ -73,34 +73,62 @@ if ! command -v flake8 &>/dev/null && ! python3 -m flake8 --version &>/dev/null;
     MISSING_TOOLS+=("flake8")
 fi
 
+run_apt_update() {
+    if ! sudo apt update; then
+        echo "[ERROR] 'sudo apt update' failed."
+        echo "        If you see a 404 for 'packages.ros.org/ros/ubuntu' (an old ROS 1 repo),"
+        echo "        remove or comment out that ROS 1 entry in /etc/apt/sources.list* and re-run."
+        exit 1
+    fi
+}
+
 if [ ${#MISSING_TOOLS[@]} -ne 0 ]; then
     echo "Missing tools: ${MISSING_TOOLS[*]}"
     echo "Installing missing development tools via apt..."
-    sudo apt update
+    run_apt_update
     sudo apt install -y python3-colcon-common-extensions python3-pytest python3-flake8
 else
     echo "[OK] All essential tools (colcon, pytest, flake8) are present."
 fi
 
-# 4. Check TF2, robot_state_publisher, lifecycle, and RViz dependencies
-echo "Checking visualization, lifecycle, and TF2 packages..."
-OPTIONAL_PACKAGES=(
+# 4. Check and install required ROS 2 Humble workspace packages (zero ROS 1 packages)
+echo ""
+echo "Checking required ROS 2 Humble workspace packages..."
+REQUIRED_ROS_PACKAGES=(
+    "ros-humble-example-interfaces"
+    "ros-humble-rclcpp-action"
+    "ros-humble-rclcpp-lifecycle"
+    "ros-humble-lifecycle-msgs"
+    "ros-humble-geometry-msgs"
+    "ros-humble-std-msgs"
+    "ros-humble-rosidl-default-generators"
+    "ros-humble-action-msgs"
     "ros-humble-ros2lifecycle"
-    "graphviz"
     "ros-humble-tf2-ros"
     "ros-humble-tf2-tools"
+    "ros-humble-tf2-geometry-msgs"
     "ros-humble-robot-state-publisher"
     "ros-humble-joint-state-publisher"
     "ros-humble-joint-state-publisher-gui"
     "ros-humble-rviz2"
+    "graphviz"
 )
-for pkg in "${OPTIONAL_PACKAGES[@]}"; do
-    if dpkg -l "$pkg" &>/dev/null; then
+MISSING_ROS_PKGS=()
+for pkg in "${REQUIRED_ROS_PACKAGES[@]}"; do
+    if dpkg -s "$pkg" &>/dev/null; then
         echo "  [OK] $pkg is installed"
     else
-        echo "  [OPTIONAL MISSING] $pkg (can be installed via: sudo apt install -y $pkg)"
+        echo "  [MISSING] $pkg"
+        MISSING_ROS_PKGS+=("$pkg")
     fi
 done
+
+if [ ${#MISSING_ROS_PKGS[@]} -ne 0 ]; then
+    echo ""
+    echo "Installing missing ROS 2 packages: ${MISSING_ROS_PKGS[*]}"
+    run_apt_update
+    sudo apt install -y "${MISSING_ROS_PKGS[@]}"
+fi
 
 WS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 echo ""

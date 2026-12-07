@@ -23,16 +23,19 @@ else
     exit 1
 fi
 
+# Cap parallel C++ build jobs so low-RAM machines do not freeze
+export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
+
 # 1. Build interfaces first to guarantee code generation
 echo "Building interface package first..."
-colcon build --symlink-install --packages-select ros2_learning_interfaces
+colcon build --symlink-install --parallel-workers 2 --packages-select ros2_learning_interfaces
 
 # 2. Source the new interfaces
 source "$WS_DIR/install/setup.bash"
 
 # 3. Build all remaining packages
 echo "Building all packages..."
-colcon build --symlink-install
+colcon build --symlink-install --parallel-workers 2
 
 echo ""
 echo "============================================================"

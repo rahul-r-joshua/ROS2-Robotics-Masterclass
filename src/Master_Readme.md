@@ -97,7 +97,7 @@ The repository provides automated helper scripts in `scripts/` to ensure a safe,
 8. **Verification:** Inspect environment with `echo $ROS_LOCALHOST_ONLY` (should output `1`).
 
 #### 3. `build_all.sh`
-1. **What it does:** Enforces topological build order: first compiles `ros2_learning_interfaces`, sources its generated messages, and then builds all remaining packages with `--symlink-install`.
+1. **What it does:** Enforces topological build order: first compiles `ros2_learning_interfaces`, sources its generated messages, and then builds all remaining packages with `--symlink-install --parallel-workers 2` (and `CMAKE_BUILD_PARALLEL_LEVEL=2` so lower-RAM machines do not hang).
 2. **Why it exists:** Packages that depend on custom messages will fail to build if interfaces have not been compiled and placed in the environment first.
 3. **When to use it:** After creating new nodes, editing `CMakeLists.txt`, or changing `.msg`/`.srv`/`.action` files.
 4. **When NOT to use it:** When you only edited Python node code in a package already built with `--symlink-install`.
