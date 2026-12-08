@@ -15,6 +15,12 @@ echo "============================================================"
 echo "Building ROS 2 packages in: $WS_DIR"
 echo "============================================================"
 
+# Auto-verify and install any missing ROS 2 Humble workspace dependencies
+if ! bash "$WS_DIR/scripts/install_ros2_dependencies.sh" --check; then
+    echo "Missing ROS 2 dependencies detected — installing automatically..."
+    bash "$WS_DIR/scripts/install_ros2_dependencies.sh"
+fi
+
 # Source ROS 2 base installation
 if [ -f "/opt/ros/humble/setup.bash" ]; then
     source /opt/ros/humble/setup.bash

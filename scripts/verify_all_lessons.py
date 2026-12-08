@@ -78,27 +78,37 @@ def wait_for_nodes(expected_nodes, max_wait=12.0, interval=1.0):
         time.sleep(interval)
     return False, last_nodes
 
-def wait_for_condition(check_fn, max_wait=10.0, interval=0.8):
+def wait_for_cmd_output(cmd, substring, max_wait=10.0, interval=0.8):
     start = time.time()
-    last_val = None
+    last_out = ""
     while time.time() - start < max_wait:
-        res, last_val = check_fn()
-        if res:
-            return True, last_val
+        rc, last_out = run_bash(cmd)
+        if substring in last_out:
+            return True, last_out.strip()
         time.sleep(interval)
-    return False, last_val
+    return False, last_out.strip()
 
-def check(step_name, success, extra=""):
+def check(step_name, success, extra="", diag=""):
     status = "[PASS]" if success else "[FAIL]"
-    print(f"{status} {step_name} {extra}")
-    if not success:
-        cleanup_all_bg()
-        sys.exit(1)
+    if success:
+        print(f"{status} {step_name} {extra}".rstrip())
+        return
+    print(f"{status} {step_name} {extra}".rstrip())
+    if diag:
+        print(f"  Diagnostic output:\n{diag}")
+    for p in list(ACTIVE_PROCS):
+        stop_bg(p)
+        if p.stdout:
+            bg_out = p.stdout.read().strip()
+            if bg_out:
+                print(f"  Background process output:\n{bg_out}")
+    sys.exit(1)
 
 print("=" * 60)
 print("STARTING LIVE END-TO-END VERIFICATION OF ALL 10 LESSONS")
 print("Author: Rahul Ramasamy")
 print("=" * 60)
+run_bash("ros2 daemon stop")
 
 # --- LESSON 01 (Python): Nodes ---
 p1_py = start_bg("ros2 run ros2_learning_nodes hello_node")
@@ -118,35 +128,35 @@ stop_bg(p1_cpp)
 
 # --- LESSON 02 (Python & C++): Topics ---
 p2_pub = start_bg("ros2 run ros2_learning_topics velocity_publisher_cpp")
-ok, out = wait_for_condition(lambda: ("/robot/cmd_vel" in run_bash("ros2 topic list")[1], ""))
-check("Lesson 02: /robot/cmd_vel in topic list", ok)
+ok, out = wait_for_cmd_output("ros2 topic list", "/robot/cmd_vel")
+check("Lesson 02: /robot/cmd_vel in topic list", ok, diag=out)
 rc, out = run_bash("timeout 3 ros2 topic echo /robot/cmd_vel --once")
-check("Lesson 02: Echoed Twist message from /robot/cmd_vel", "linear:" in out and "angular:" in out)
+check("Lesson 02: Echoed Twist message from /robot/cmd_vel", "linear:" in out and "angular:" in out, diag=out.strip())
 stop_bg(p2_pub)
 
 # --- LESSON 03: Services (Calculator & Robot Mode) ---
 p3_calc = start_bg("ros2 run ros2_learning_services calculator_server_cpp")
-ok, out = wait_for_condition(lambda: ("add_two_ints" in run_bash("ros2 service list")[1], ""))
-check("Lesson 03: add_two_ints service registered (C++)", ok)
+ok, out = wait_for_cmd_output("ros2 service list", "add_two_ints")
+check("Lesson 03: add_two_ints service registered (C++)", ok, diag=out)
 rc, out = run_bash("ros2 run ros2_learning_services calculator_client 20 22")
-check("Lesson 03: calculator_client returned 42", "20 + 22 = 42" in out)
+check("Lesson 03: calculator_client returned 42", "20 + 22 = 42" in out, diag=out.strip())
 stop_bg(p3_calc)
 
 p3_mode = start_bg("ros2 run ros2_learning_services robot_mode_service_cpp")
-ok, out = wait_for_condition(lambda: ("set_run_mode" in run_bash("ros2 service list")[1], ""))
-check("Lesson 03: robot_mode_service registered", ok)
+ok, out = wait_for_cmd_output("ros2 service list", "set_run_mode")
+check("Lesson 03: robot_mode_service registered", ok, diag=out)
 rc, out = run_bash("ros2 run ros2_learning_services robot_mode_client_cpp START")
-check("Lesson 03: Robot mode START transitioned to RUNNING (C++)", "RUNNING" in out)
+check("Lesson 03: Robot mode START transitioned to RUNNING (C++)", "RUNNING" in out, diag=out.strip())
 rc, out = run_bash("ros2 run ros2_learning_services robot_mode_client_cpp STOP")
-check("Lesson 03: Robot mode STOP transitioned to STOPPED (C++)", "STOPPED" in out)
+check("Lesson 03: Robot mode STOP transitioned to STOPPED (C++)", "STOPPED" in out, diag=out.strip())
 stop_bg(p3_mode)
 
 # --- LESSON 04: Actions ---
 p4_act = start_bg("ros2 run ros2_learning_actions move_distance_action_server_cpp")
-ok, out = wait_for_condition(lambda: ("move_distance" in run_bash("ros2 action list")[1], ""))
-check("Lesson 04: /move_distance action registered (C++)", ok)
+ok, out = wait_for_cmd_output("ros2 action list", "move_distance")
+check("Lesson 04: /move_distance action registered (C++)", ok, diag=out)
 rc, out = run_bash("ros2 run ros2_learning_actions move_distance_action_client 2.0 2.0", timeout=12)
-check("Lesson 04: Action client completed 2m goal", "Successfully reached target distance" in out)
+check("Lesson 04: Action client completed 2m goal", "Successfully reached target distance" in out, diag=out.strip())
 stop_bg(p4_act)
 
 # --- LESSON 05: Parameters ---
@@ -169,11 +179,8 @@ stop_bg(p6_launch)
 
 # --- LESSON 07: TF2 & SimpleBot URDF ---
 p7_tf = start_bg("ros2 launch ros2_learning_tf2 tf2_demo.launch.py")
-ok, out = wait_for_condition(
-    lambda: ("Translation:" in run_bash("timeout 3 ros2 run tf2_ros tf2_echo world robot_base")[1], ""),
-    max_wait=10.0
-)
-check("Lesson 07: TF2 echo world -> robot_base broadcasting", ok)
+ok, out = wait_for_cmd_output("timeout 3 ros2 run tf2_ros tf2_echo world robot_base", "Translation:", max_wait=10.0)
+check("Lesson 07: TF2 echo world -> robot_base broadcasting", ok, diag=out)
 stop_bg(p7_tf)
 
 p7_urdf = start_bg("ros2 launch ros2_learning_tf2 view_simplebot.launch.py use_rviz:=false")

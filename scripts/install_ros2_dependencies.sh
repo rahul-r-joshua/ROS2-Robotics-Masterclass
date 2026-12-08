@@ -9,10 +9,17 @@
 # ==============================================================================
 set -euo pipefail
 
-echo "============================================================"
-echo "ROS 2 Robotics Learning Lab — Environment & Dependency Check"
-echo "Author: Rahul Ramasamy"
-echo "============================================================"
+CHECK_ONLY=0
+if [ "${1:-}" = "--check" ]; then
+    CHECK_ONLY=1
+fi
+
+if [ "$CHECK_ONLY" -eq 0 ]; then
+    echo "============================================================"
+    echo "ROS 2 Robotics Learning Lab — Environment & Dependency Check"
+    echo "Author: Rahul Ramasamy"
+    echo "============================================================"
+fi
 
 # 1. Detect Ubuntu Release
 if [ ! -f /etc/os-release ]; then
@@ -35,8 +42,12 @@ fi
 # 2. Check existing ROS 2 installation
 TARGET_DISTRO="humble"
 if [ -f "/opt/ros/${TARGET_DISTRO}/setup.bash" ]; then
-    echo "[OK] ROS 2 ${TARGET_DISTRO} is already installed at /opt/ros/${TARGET_DISTRO}."
+    [ "$CHECK_ONLY" -eq 0 ] && echo "[OK] ROS 2 ${TARGET_DISTRO} is already installed at /opt/ros/${TARGET_DISTRO}."
 else
+    if [ "$CHECK_ONLY" -eq 1 ]; then
+        echo "[MISSING] ROS 2 ${TARGET_DISTRO} (/opt/ros/${TARGET_DISTRO}/setup.bash)"
+        exit 1
+    fi
     echo "[INFO] ROS 2 ${TARGET_DISTRO} was not found on this system."
     echo "To install ROS 2 ${TARGET_DISTRO} on Ubuntu 22.04, the following official steps are required:"
     echo "  1. Set locale to en_US.UTF-8"
@@ -84,26 +95,39 @@ run_apt_update() {
 
 if [ ${#MISSING_TOOLS[@]} -ne 0 ]; then
     echo "Missing tools: ${MISSING_TOOLS[*]}"
+    if [ "$CHECK_ONLY" -eq 1 ]; then
+        exit 1
+    fi
     echo "Installing missing development tools via apt..."
     run_apt_update
     sudo apt install -y python3-colcon-common-extensions python3-pytest python3-flake8
 else
-    echo "[OK] All essential tools (colcon, pytest, flake8) are present."
+    [ "$CHECK_ONLY" -eq 0 ] && echo "[OK] All essential tools (colcon, pytest, flake8) are present."
 fi
 
 # 4. Check and install required ROS 2 Humble workspace packages (zero ROS 1 packages)
-echo ""
-echo "Checking required ROS 2 Humble workspace packages..."
+[ "$CHECK_ONLY" -eq 0 ] && echo "" && echo "Checking required ROS 2 Humble workspace packages..."
 REQUIRED_ROS_PACKAGES=(
-    "ros-humble-example-interfaces"
-    "ros-humble-rclcpp-action"
-    "ros-humble-rclcpp-lifecycle"
-    "ros-humble-lifecycle-msgs"
-    "ros-humble-geometry-msgs"
+    "ros-humble-ament-cmake"
+    "ros-humble-ament-cmake-python"
+    "ros-humble-ament-index-python"
+    "ros-humble-rclcpp"
+    "ros-humble-rclpy"
+    "ros-humble-rcl-interfaces"
     "ros-humble-std-msgs"
-    "ros-humble-rosidl-default-generators"
+    "ros-humble-geometry-msgs"
+    "ros-humble-example-interfaces"
     "ros-humble-action-msgs"
-    "ros-humble-ros2lifecycle"
+    "ros-humble-rclcpp-action"
+    "ros-humble-lifecycle-msgs"
+    "ros-humble-rclcpp-lifecycle"
+    "ros-humble-rosidl-default-generators"
+    "ros-humble-rosidl-default-runtime"
+    "ros-humble-launch"
+    "ros-humble-launch-ros"
+    "ros-humble-ros2launch"
+    "ros-humble-ros2cli-common-extensions"
+    "ros-humble-tf2"
     "ros-humble-tf2-ros"
     "ros-humble-tf2-tools"
     "ros-humble-tf2-geometry-msgs"
@@ -111,12 +135,13 @@ REQUIRED_ROS_PACKAGES=(
     "ros-humble-joint-state-publisher"
     "ros-humble-joint-state-publisher-gui"
     "ros-humble-rviz2"
+    "ros-humble-urdfdom"
     "graphviz"
 )
 MISSING_ROS_PKGS=()
 for pkg in "${REQUIRED_ROS_PACKAGES[@]}"; do
     if dpkg -s "$pkg" &>/dev/null; then
-        echo "  [OK] $pkg is installed"
+        [ "$CHECK_ONLY" -eq 0 ] && echo "  [OK] $pkg is installed"
     else
         echo "  [MISSING] $pkg"
         MISSING_ROS_PKGS+=("$pkg")
@@ -124,10 +149,17 @@ for pkg in "${REQUIRED_ROS_PACKAGES[@]}"; do
 done
 
 if [ ${#MISSING_ROS_PKGS[@]} -ne 0 ]; then
+    if [ "$CHECK_ONLY" -eq 1 ]; then
+        exit 1
+    fi
     echo ""
     echo "Installing missing ROS 2 packages: ${MISSING_ROS_PKGS[*]}"
     run_apt_update
     sudo apt install -y "${MISSING_ROS_PKGS[@]}"
+fi
+
+if [ "$CHECK_ONLY" -eq 1 ]; then
+    exit 0
 fi
 
 WS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
